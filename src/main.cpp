@@ -1,6 +1,7 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/LevelTools.hpp>
 #include <Geode/modify/GameLevelManager.hpp>
+#include <Geode/modify/LocalLevelManager.hpp>
 
 #include <filesystem>
 #include <fstream>
@@ -145,6 +146,12 @@ bool importLevelFile(int levelID, std::string const& sourcePath) {
     return hasFile(levelID);
 }
 
+std::string getLevelString(int levelID) {
+    loadFiles();
+    auto it = s_files.find(levelID);
+    return it == s_files.end() ? std::string{} : it->second.levelString;
+}
+
 int getMaxLevels() {
     auto value = Mod::get()->getSettingValue<int64_t>("max-levels");
     return static_cast<int>(std::clamp<int64_t>(value, 1, 22));
@@ -170,6 +177,12 @@ UserOverride getUser(int id) {
     u.songType = (int)m->getSavedValue<int64_t>(key(id, "songType"), 0);
     u.songId   = (int)m->getSavedValue<int64_t>(key(id, "songId"), 0);
     u.diff     = (int)m->getSavedValue<int64_t>(key(id, "diff"), 0);
+    // Old selector: 1=N/A, 2-6=regular, 7-11=demon subtypes.
+    // New selector: 0=Default, 1-5=regular, 6=Demon.
+    if (u.diff == 1) u.diff = 0;
+    else if (u.diff >= 2 && u.diff <= 6) u.diff -= 1;
+    else if (u.diff >= 7 && u.diff <= 11) u.diff = 6;
+    else if (u.diff < 0 || u.diff > 11) u.diff = 0;
     u.stars    = (int)m->getSavedValue<int64_t>(key(id, "stars"), -1);
     s_user[id] = u;
     return u;
