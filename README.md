@@ -1,53 +1,33 @@
-# Custom Main Levels (Geode mod)
+# Geode Mod Template
 
-Replaces the built-in main levels with your own `.gdlvl` files, and lets you edit each level's name, song, difficulty face and stars **in-game**. Targets Geode 6.1.0 / Geometry Dash 2.2091,
-including Android64 (arm64-v8a).
+A small starting point for a Geometry Dash mod using Geode 6.1.0 and Geometry Dash 2.2091.
 
-## Editing in-game
-Open the main levels screen and press **Edit level** (bottom right). It edits the level on the page you are on:
+## Getting started
 
-| Field | Notes |
-|---|---|
-| Name | Empty keeps the current name. |
-| Song | Tap to cycle Keep / Official / Custom ID, then type the track number or song ID. |
-| Difficulty face | Tap to cycle: Default, Easy, Normal, Hard, Harder, Insane, Demon. |
-| Stars | Number shown on the level. |
+1. Rename the project in `CMakeLists.txt`.
+2. Change the mod ID, name, version, and description in `mod.json`.
+3. Replace the example settings with the configuration your mod needs.
+4. Add your mod code under `src/`.
 
-- **Save** applies the change and reloads the screen on the same page. Edits are saved and survive restarts.
-- **Select file** cycles through `.gdlvl` files in the mod's `levels/` folder. **Open folder** opens that folder in the system file browser where supported. **Import selected** validates the chosen file and replaces the playable contents of the level currently open. No Android/device file picker is used.
-- **Reload** re-reads the `levels` folder (see below) so you can swap a level without restarting.
-- **Remove level** deletes the current level's matching `<id>.gdlvl` file (for example, `1.gdlvl`) and restores the built-in level contents. It does not delete other level files.
-- **Reset** clears your metadata edits for that level.
+## Configuration
 
-The **Main levels shown** setting in the mod's Geode settings limits the carousel to 1-22 built-in main levels. Pages above that number are removed from the carousel, including its navigation and page indicators. Geometry Dash itself has 22 built-in main-level pages; this setting can shorten that list, not extend the game's carousel beyond 22.
+Geode settings are declared in `mod.json`. This template includes:
+- `enabled`: a boolean setting.
+- `example-value`: an integer setting from 0 to 100.
 
-Priority when several things set the same field: your in-game edits, then the `.gdlvl` file, then vanilla.
+Read settings from C++ with `Mod::get()->getSettingValue<T>("setting-id")`.
 
-## Replacing level data with files
-1. In Geode's mod list open **Custom Main Levels** and open its save directory. A `levels` folder is created there.
-2. Put any `.gdlvl` files in that folder. The in-game selector lists them by filename.
-3. In the editor, press **Reload**, tap **File: ...** to cycle through the files, then press **Import selected** to assign one to the main level currently open. The file is validated before import.
+## Source layout
 
-For automatic overrides without importing, name files by target level ID: `1.gdlvl` = Stereo Madness ... `22.gdlvl` = Dash. Anything after the number is ignored (`3 Polargeist.gdlvl` works).
-
-Files can be a full `.gdlvl` (base64url+gzip plist) or a bare compressed level string.
-Custom songs only play if that song is already downloaded or available in-game.
+- `src/main.cpp`: mod entry point and example startup logging.
+- `src/config.hpp`: small helper for reading the example settings.
 
 ## Building
-Needs Geode SDK 6.x and CLI 4.0.0 or newer, C++23. Setup: https://docs.geode-sdk.org/getting-started/
 
-    geode build
+Requires the Geode SDK and Geode CLI. See the [Geode getting started guide](https://docs.geode-sdk.org/getting-started/).
 
-Or push this folder to GitHub: the included workflow builds Windows / macOS / Android32 / Android64 and uploads a `.geode`.
-For a local Android64 build, use `geode build -p android64` with the Android NDK and Geode Android64 SDK binaries installed.
+```sh
+geode build
+```
 
-## Layout
-- `src/main.cpp`   hooks, file loading, applying overrides (idempotent, runs whenever the game hands out a main level)
-- `src/editor.cpp` the in-game editor popup and the **Edit level** button
-- `src/parse.hpp`, `src/overrides.hpp`  plain C++ helpers with no Geode dependency
-
-## Not verified
-This has not been built against the real SDK. The likeliest compile problems are Geode 6 API details:
-`Popup` / `TextInput` usage, `Mod::getSaveDir()`'s path type, `ZipUtils::decompressString`, and the exact
-types of `GJGameLevel` fields (`m_demon`, `m_difficulty`, `m_stars`, `m_ratings`). Whether the level page
-redraws the difficulty face from those fields should also be checked in-game.
+The included GitHub Actions workflow builds the supported targets when you push to a branch.
