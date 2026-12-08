@@ -1,20 +1,32 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/MenuLayer.hpp>
-#include <cctype>
-#include <algorithm>
 #include <Geode/utils/file.hpp>
 #include <kx_.custom-emotes-api/CustomEmotes.hpp>
+#include <algorithm>
+#include <cctype>
+#include <filesystem>
+#include <string>
+#include <vector>
 
 using namespace geode::prelude;
 using namespace CustomEmotes;
 
 namespace {
-    CustomEmotesContainer* g_container = nullptr;
     constexpr char const* SAVE_FOLDER = "emotes";
+
+    struct EmoteGroup {
+        std::string name;
+        asp::fs::Path folder;
+        CustomEmotesContainer* container = nullptr;
+    };
+
+    std::vector<EmoteGroup> g_groups;
+    std::string g_selectedGroup = "default";
 
     std::string makeEmoteName(std::string name) {
         auto dot = name.find_last_of('.');
         if (dot != std::string::npos) name.erase(dot);
+
         std::string out;
         bool lastUnderscore = false;
         for (unsigned char c : name) {
@@ -37,8 +49,6 @@ namespace {
         std::string ext(*extension);
         std::transform(ext.begin(), ext.end(), ext.begin(),
             [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-
-        // Geode's Path::extension() may return "png" without the leading dot.
         if (!ext.empty() && ext.front() == '.') ext.erase(ext.begin());
         return ext == "png";
     }
@@ -48,121 +58,374 @@ namespace {
         return filename ? filename->string() : "custom_emote.png";
     }
 
-    void registerImage(asp::fs::Path const& path) {
-        if (!g_container || g_container->IsFull()) {
-            log::warn("Custom emote limit reached.");
-            return;
+    asp::fs::Path getRootFolder() {
+        return Mod::get()->getSaveDir() / SAVE_FOLDER;
+    }
+
+    EmoteGroup* findGroup(std::string const& name) {
+        for (auto& group : g_groups) {
+            if (group.name == name) return &group;
+        }
+        return nullptr;
+    }
+
+    bool registerImage(EmoteGroup& group, asp::fs::Path const& path, std::string* error = nullptr) {
+        if (!group.container || group.container->IsFull()) {
+            if (error) *error = "This group has reached the 150-emote limit.";
+            return false;
         }
 
         CustomEmoteOptions options;
         options.scale = 0.8f;
 
         auto name = makeEmoteName(getFilename(path));
-        auto result = g_container->NewEmoteFromImage(path.string(), name, options);
+        auto result = group.container->NewEmoteFromImage(path.string(), name, options);
         if (result.isErr()) {
-            log::warn("Could not register emote '{}': {}", name, result.unwrapErr());
-        } else {
-            log::info("Registered custom emote '{}'.", name);
+            auto reason = result.unwrapErr();
+            log::warn("Could not register emote '{}': {}", name, reason);
+            if (error) *error = fmt::format("Could not add '{}': {}", name, reason);
+            return false;
+        }
+
+        log::info("Registered custom emote '{}' in group '{}'.", name, group.name);
+        return true;
+    }
+
+    EmoteGroup* createGroup(std::string const& rawName) {
+        auto name = makeEmoteName(rawName);
+        if (auto* existing = findGroup(name)) return existing;
+
+        auto folder = getRootFolder() / name;
+        auto made = file::createDirectoryAll(folder);
+        if (made.isErr()) {
+            log::error("Could not create group folder '{}': {}", name, made.unwrapErr());
+            return nullptr;
+        }
+
+        auto created = CustomEmotesContainer::create(name);
+        if (created.isErr()) {
+            log::error("Could not create emote group '{}': {}", name, created.unwrapErr());
+            return nullptr;
+        }
+
+        g_groups.push_back({ name, folder, created.unwrap() });
+        return &g_groups.back();
+    }
+
+    void registerFolderContents(EmoteGroup& group) {
+        auto files = file::readDirectory(group.folder);
+        if (files.isErr()) {
+            log::warn("Could not read emote group '{}': {}", group.name, files.unwrapErr());
+            return;
+        }
+
+        for (auto const& path : files.unwrap()) {
+            if (isPng(path)) {
+                registerImage(group, path);
+            }
         }
     }
 
     void loadSavedEmotes() {
-        auto folder = Mod::get()->getSaveDir() / SAVE_FOLDER;
-        auto made = file::createDirectoryAll(folder);
+        auto root = getRootFolder();
+        auto made = file::createDirectoryAll(root);
         if (made.isErr()) {
             log::error("Could not create emote folder: {}", made.unwrapErr());
             return;
         }
 
-        auto files = file::readDirectory(folder);
-        if (files.isErr()) {
-            log::warn("Could not read emote folder: {}", files.unwrapErr());
-            return;
+        auto* defaultGroup = createGroup("default");
+        if (!defaultGroup) return;
+
+        // Load files saved by older versions directly in /emotes.
+        auto rootFiles = file::readDirectory(root);
+        if (rootFiles.isOk()) {
+            for (auto const& path : rootFiles.unwrap()) {
+                if (isPng(path)) registerImage(*defaultGroup, path);
+            }
         }
 
-        for (auto const& path : files.unwrap()) {
-            if (isPng(path)) registerImage(path);
+        // Load each group directory as its own section in the emote picker.
+        std::error_code ec;
+        for (std::filesystem::directory_iterator it(root.string(), ec), end; !ec && it != end; it.increment(ec)) {
+            if (!it->is_directory(ec)) continue;
+            auto folderName = it->path().filename().string();
+            if (folderName == "default") continue;
+
+            auto* group = createGroup(folderName);
+            if (group) registerFolderContents(*group);
         }
+
+        registerFolderContents(*defaultGroup);
     }
 
-    void openMaker() {
+    void deletePngsInFolder(asp::fs::Path const& folder) {
+        auto files = file::readDirectory(folder);
+        if (files.isErr()) return;
+
+        for (auto const& path : files.unwrap()) {
+            if (!isPng(path)) continue;
+            std::error_code ec;
+            std::filesystem::remove(path.string(), ec);
+        }
+    }
+}
+
+class EmoteEditorPopup : public geode::Popup<> {
+protected:
+    TextInput* m_groupInput = nullptr;
+    TextInput* m_emoteInput = nullptr;
+    CCLabelBMFont* m_groupLabel = nullptr;
+    CCLabelBMFont* m_emoteLabel = nullptr;
+    CCLabelBMFont* m_helpLabel = nullptr;
+
+    bool setup() override {
+        this->setTitle("Custom Emote Manager");
+
+        auto size = m_mainLayer->getContentSize();
+
+        auto groupTitle = CCLabelBMFont::create("Group name", "goldFont.fnt");
+        groupTitle->setScale(0.55f);
+        groupTitle->setPosition({ size.width / 2.f, size.height - 48.f });
+        m_mainLayer->addChild(groupTitle);
+
+        m_groupInput = TextInput::create(210.f, "Enter group name", "bigFont.fnt");
+        m_groupInput->setMaxCharCount(32);
+        m_groupInput->setPosition({ size.width / 2.f, size.height - 76.f });
+        m_mainLayer->addChild(m_groupInput);
+
+        auto emoteTitle = CCLabelBMFont::create("Emote name to delete", "goldFont.fnt");
+        emoteTitle->setScale(0.55f);
+        emoteTitle->setPosition({ size.width / 2.f, size.height - 112.f });
+        m_mainLayer->addChild(emoteTitle);
+
+        m_emoteInput = TextInput::create(210.f, "Example: happy_cat", "bigFont.fnt");
+        m_emoteInput->setMaxCharCount(48);
+        m_emoteInput->setPosition({ size.width / 2.f, size.height - 140.f });
+        m_mainLayer->addChild(m_emoteInput);
+
+        m_groupLabel = CCLabelBMFont::create("", "chatFont.fnt");
+        m_groupLabel->setScale(0.48f);
+        m_groupLabel->setPosition({ size.width / 2.f, size.height - 170.f });
+        m_mainLayer->addChild(m_groupLabel);
+
+        m_emoteLabel = CCLabelBMFont::create("", "chatFont.fnt");
+        m_emoteLabel->setScale(0.43f);
+        m_emoteLabel->setPosition({ size.width / 2.f, size.height - 192.f });
+        m_mainLayer->addChild(m_emoteLabel);
+
+        m_helpLabel = CCLabelBMFont::create("", "chatFont.fnt");
+        m_helpLabel->setScale(0.42f);
+        m_helpLabel->setPosition({ size.width / 2.f, 38.f });
+        m_mainLayer->addChild(m_helpLabel);
+
+        auto makeButton = [this](char const* title, SEL_MenuHandler callback, CCPoint position) {
+            auto sprite = ButtonSprite::create(title, "goldFont.fnt", "GJ_button_01.png", 0.55f);
+            auto button = CCMenuItemSpriteExtra::create(sprite, this, callback);
+            button->setPosition(position);
+            m_buttonMenu->addChild(button);
+        };
+
+        makeButton("Use / Create", menu_selector(EmoteEditorPopup::onUseGroup), { 85.f, 83.f });
+        makeButton("Import PNG", menu_selector(EmoteEditorPopup::onImport), { 265.f, 83.f });
+        makeButton("Delete Emote", menu_selector(EmoteEditorPopup::onDeleteEmote), { 85.f, 48.f });
+        makeButton("Delete Group", menu_selector(EmoteEditorPopup::onDeleteGroup), { 265.f, 48.f });
+
+        this->refreshInfo();
+        return true;
+    }
+
+    void refreshInfo() {
+        auto* group = findGroup(g_selectedGroup);
+        if (!group) return;
+
+        m_groupLabel->setString(fmt::format("Active group: {}", group->name).c_str());
+
+        std::string groups = "Groups: ";
+        for (size_t i = 0; i < g_groups.size(); ++i) {
+            if (i) groups += ", ";
+            groups += g_groups[i].name;
+        }
+        m_emoteLabel->setString(groups.c_str());
+
 #ifdef GEODE_IS_ANDROID
-        auto folder = Mod::get()->getSaveDir() / SAVE_FOLDER;
-        auto made = file::createDirectoryAll(folder);
-        if (made.isErr()) {
-            FLAlertLayer::create("Custom Emote Maker", "Could not create the emote folder.", "Close")->show();
+        m_helpLabel->setString(fmt::format("Place PNGs in:\n{}", group->folder.string()).c_str());
+#else
+        m_helpLabel->setString("Import opens a PNG picker. Names come from filenames.");
+#endif
+    }
+
+    void onUseGroup(CCObject*) {
+        auto rawName = m_groupInput->getString();
+        if (rawName.empty()) {
+            Notification::create("Enter a group name first.", NotificationIcon::Error)->show();
             return;
         }
 
+        auto name = makeEmoteName(rawName);
+        auto* group = createGroup(name);
+        if (!group) {
+            Notification::create("Could not create that group.", NotificationIcon::Error)->show();
+            return;
+        }
+
+        g_selectedGroup = group->name;
+        this->refreshInfo();
+        Notification::create(fmt::format("Selected group: {}", group->name), NotificationIcon::Success)->show();
+    }
+
+    void onImport(CCObject*) {
+#ifdef GEODE_IS_ANDROID
+        auto* group = findGroup(g_selectedGroup);
+        if (!group) return;
         FLAlertLayer::create(
-            "Custom Emote Maker",
-            fmt::format(
-                "Put PNG files in this folder, then restart Geometry Dash to register them:\n\n{}\n\nEach PNG is imported using its filename as the emote name. Maximum: 150 emotes.",
-                folder.string()
-            ),
-            "Close"
+            "Import PNG",
+            fmt::format("Copy PNG files into this folder, then restart Geometry Dash:\n\n{}", group->folder.string()),
+            "OK"
         )->show();
 #else
+        auto selectedGroup = g_selectedGroup;
         file::FilePickOptions options;
         options.filters.push_back({ "PNG images", { ".png" } });
-        async::spawn(file::pick(file::PickMode::OpenFile, options), [](file::PickResult result) {
+
+        async::spawn(file::pick(file::PickMode::OpenFile, options), [selectedGroup](file::PickResult result) {
             if (result.isErr()) {
-                FLAlertLayer::create("Emote Maker", "The file picker failed.", "OK")->show();
+                FLAlertLayer::create("Emote Manager", "The file picker failed.", "OK")->show();
                 return;
             }
+
             auto selected = result.unwrap();
             if (!selected) return;
 
-            auto folder = Mod::get()->getSaveDir() / SAVE_FOLDER;
-            auto made = file::createDirectoryAll(folder);
-            if (made.isErr()) {
-                FLAlertLayer::create("Emote Maker", "Could not create the emote folder.", "OK")->show();
-                return;
-            }
+            auto* group = findGroup(selectedGroup);
+            if (!group) return;
 
             auto source = *selected;
             if (!isPng(source)) {
-                FLAlertLayer::create("Emote Maker", "Please select a PNG image.", "OK")->show();
+                FLAlertLayer::create("Emote Manager", "Please select a PNG image.", "OK")->show();
                 return;
             }
 
             auto bytes = file::readBinary(source);
             if (bytes.isErr()) {
-                FLAlertLayer::create("Emote Maker", "Could not read that image.", "OK")->show();
+                FLAlertLayer::create("Emote Manager", "Could not read that image.", "OK")->show();
                 return;
             }
 
             auto sourceFilename = source.filename();
             if (!sourceFilename) {
-                FLAlertLayer::create("Emote Maker", "Could not determine the selected image's filename.", "OK")->show();
+                FLAlertLayer::create("Emote Manager", "Could not determine the selected image's filename.", "OK")->show();
                 return;
             }
 
-            auto destination = folder / *sourceFilename;
+            auto destination = group->folder / *sourceFilename;
             auto written = file::writeBinary(destination, bytes.unwrap());
             if (written.isErr()) {
-                FLAlertLayer::create("Emote Maker", "Could not copy the image into the mod's save folder.", "OK")->show();
+                FLAlertLayer::create("Emote Manager", "Could not copy the image into the group folder.", "OK")->show();
                 return;
             }
 
-            registerImage(destination);
+            std::string error;
+            if (!registerImage(*group, destination, &error)) {
+                FLAlertLayer::create("Emote Manager", error, "OK")->show();
+                return;
+            }
+
             FLAlertLayer::create(
-                "Emote Maker",
-                fmt::format("Imported '{}'. It should now appear in the custom emotes section.", makeEmoteName(getFilename(source))),
+                "Emote Manager",
+                fmt::format("Added '{}' to group '{}'.", makeEmoteName(getFilename(source)), group->name),
                 "OK"
             )->show();
         });
 #endif
     }
+
+    void onDeleteEmote(CCObject*) {
+        auto rawName = m_emoteInput->getString();
+        if (rawName.empty()) {
+            Notification::create("Enter the emote name to delete.", NotificationIcon::Error)->show();
+            return;
+        }
+
+        auto* group = findGroup(g_selectedGroup);
+        if (!group) return;
+
+        auto name = makeEmoteName(rawName);
+        auto found = group->container->DefByName(name);
+        if (found.isErr()) {
+            Notification::create("That emote was not found in this group.", NotificationIcon::Error)->show();
+            return;
+        }
+
+        // The API has no physical removal call. Disable it now and remove its saved PNG.
+        found.unwrap()->SetEnabled(false);
+
+        bool removed = false;
+        auto removeMatching = [&](asp::fs::Path const& folder) {
+            auto files = file::readDirectory(folder);
+            if (files.isErr()) return;
+            for (auto const& path : files.unwrap()) {
+                if (isPng(path) && makeEmoteName(getFilename(path)) == name) {
+                    std::error_code ec;
+                    removed = std::filesystem::remove(path.string(), ec) || removed;
+                }
+            }
+        };
+
+        removeMatching(group->folder);
+        if (group->name == "default") removeMatching(getRootFolder());
+
+        m_emoteInput->setString("");
+        Notification::create(
+            removed ? fmt::format("Deleted '{}'. Restart to fully clear it.", name) : fmt::format("Disabled '{}'. Its PNG file was not found.", name),
+            NotificationIcon::Success
+        )->show();
+    }
+
+    void onDeleteGroup(CCObject*) {
+        auto* group = findGroup(g_selectedGroup);
+        if (!group) return;
+        if (group->name == "default") {
+            Notification::create("The default group cannot be deleted.", NotificationIcon::Error)->show();
+            return;
+        }
+
+        group->container->SetEnabled(false);
+        deletePngsInFolder(group->folder);
+
+        std::error_code ec;
+        std::filesystem::remove_all(group->folder.string(), ec);
+
+        g_groups.erase(
+            std::remove_if(g_groups.begin(), g_groups.end(), [&](EmoteGroup const& item) {
+                return item.name == group->name;
+            }),
+            g_groups.end()
+        );
+        g_selectedGroup = "default";
+        this->refreshInfo();
+        Notification::create("Group deleted. Restart to clear its picker section.", NotificationIcon::Success)->show();
+    }
+
+public:
+    static EmoteEditorPopup* create() {
+        auto ret = new EmoteEditorPopup();
+        if (ret->initAnchored(350.f, 300.f)) {
+            ret->autorelease();
+            return ret;
+        }
+        delete ret;
+        return nullptr;
+    }
+};
+
+namespace {
+    void openMaker() {
+        if (auto popup = EmoteEditorPopup::create()) popup->show();
+    }
 }
 
 $on_mod(Loaded) {
-    auto created = CustomEmotesContainer::create("My Custom Emotes");
-    if (created.isErr()) {
-        log::error("Could not create custom emote container: {}", created.unwrapErr());
-        return;
-    }
-    g_container = created.unwrap();
     loadSavedEmotes();
 }
 
