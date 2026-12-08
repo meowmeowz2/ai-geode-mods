@@ -1,4 +1,5 @@
 #include <Geode/Geode.hpp>
+#include <Geode/modify/MenuLayer.hpp>
 #include <cctype>
 #include <algorithm>
 #include <Geode/utils/file.hpp>
@@ -156,7 +157,7 @@ $on_mod(Loaded) {
     loadSavedEmotes();
 }
 
-$modify(MenuLayer) {
+class $modify(EmoteMakerMenuLayer, MenuLayer) {
     bool init() {
         if (!MenuLayer::init()) return false;
 
@@ -167,7 +168,7 @@ $modify(MenuLayer) {
         auto button = CCMenuItemSpriteExtra::create(
             buttonSprite,
             this,
-            menu_selector(MenuLayer::onOpenEmoteMaker)
+            menu_selector(EmoteMakerMenuLayer::onOpenEmoteMaker)
         );
         button->setPosition({ CCDirector::sharedDirector()->getWinSize().width / 2.f, 28.f });
         menu->addChild(button);
