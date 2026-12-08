@@ -219,7 +219,7 @@ protected:
 
         m_helpLabel = CCLabelBMFont::create("", "chatFont.fnt");
         m_helpLabel->setScale(0.42f);
-        m_helpLabel->setPosition({ size.width / 2.f, 38.f });
+        m_helpLabel->setPosition({ size.width / 2.f, 16.f });
         m_mainLayer->addChild(m_helpLabel);
 
         auto makeButton = [this](char const* title, SEL_MenuHandler callback, CCPoint position) {
