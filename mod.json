@@ -8,14 +8,14 @@
 	},
 	"id": "user.custom-main-levels",
 	"name": "Custom Main Levels",
-	"version": "v1.0.0",
-	"developer": "claude",
-	"description": "Replaces the built-in main levels (Stereo Madness, Back on Track, ...) with your own .gdlvl files, including their names and songs.",
+	"version": "v1.1.0",
+	"developer": "user",
+	"description": "Replace the main levels with your own .gdlvl files, and edit their names, descriptions, songs, difficulty faces and stars in-game.",
 	"settings": {
 		"verbose-log": {
 			"type": "bool",
 			"name": "Verbose logging",
-			"description": "Log which levels were loaded or skipped at startup.",
+			"description": "Replace the main levels with your own .gdlvl files, and edit their names, descriptions, songs, difficulty faces and stars in-game.",
 			"default": true
 		}
 	}
