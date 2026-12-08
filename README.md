@@ -1,5 +1,5 @@
 # Custom Main Levels (Geode mod)
-
+# NOTE MADE BY CLAUDE NOT ME !!!!!!!!!!!!!!!!!!
 Replaces the built-in main levels with your own `.gdlvl` files, and lets you edit each level's name,
 description, song, difficulty face and stars **in-game**. Targets Geode 6.1.0 / Geometry Dash 2.2091.
 
