@@ -37,7 +37,10 @@ namespace {
         std::string ext(*extension);
         std::transform(ext.begin(), ext.end(), ext.begin(),
             [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-        return ext == ".png";
+
+        // Geode's Path::extension() may return "png" without the leading dot.
+        if (!ext.empty() && ext.front() == '.') ext.erase(ext.begin());
+        return ext == "png";
     }
 
     std::string getFilename(asp::fs::Path const& path) {
