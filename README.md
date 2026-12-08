@@ -12,15 +12,15 @@ Open the main levels screen and press **Edit level** (bottom right). It edits th
 | Name | Empty keeps the current name. |
 | Description | Stored on the level. The game has no screen that shows a main level's description, so it is only visible in this editor. |
 | Song | Tap to cycle Keep / Official / Custom ID, then type the track number or song ID. |
-| Difficulty face | Tap to cycle: N/A, Easy ... Insane, Easy Demon ... Extreme Demon. |
+| Difficulty face | Tap to cycle: N/A, Easy ... Insane, Easy Demon ... Extreme Demon. N/A is stored as an unrated level; demon sub-difficulty is read from the imported level file. |
 | Stars | Number shown on the level. |
 
 - **Save** applies the change and reloads the screen on the same page. Edits are saved and survive restarts.
-- **Select file** cycles through `.gdlvl` files in the mod's `levels/` folder. **Import selected** validates the chosen file and imports it into the level currently open. No Android/device file picker is used.
+- **Select file** cycles through `.gdlvl` files in the mod's `levels/` folder. **Open folder** opens that folder in the system file browser where supported. **Import selected** validates the chosen file and imports it into the level currently open. No Android/device file picker is used.
 - **Reload** re-reads the `levels` folder (see below) so you can swap a level without restarting.
 - **Reset** clears your metadata edits for that level.
 
-The **Main levels shown** setting limits the carousel to 1-22 built-in main levels. Geometry Dash itself has 22 built-in main-level pages; this setting can shorten that list, not extend the game's carousel beyond 22.
+The **Main levels shown** setting in the mod's Geode settings limits the carousel to 1-22 built-in main levels. Pages above that number are removed from the carousel, including its navigation and page indicators. Geometry Dash itself has 22 built-in main-level pages; this setting can shorten that list, not extend the game's carousel beyond 22.
 
 Priority when several things set the same field: your in-game edits, then the `.gdlvl` file, then vanilla.
 
