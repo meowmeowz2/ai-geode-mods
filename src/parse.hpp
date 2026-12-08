@@ -12,11 +12,6 @@ struct ParsedLevel {
     std::string name;          // k2 (empty if absent)
     int audioTrack = 0;        // k8  (official song)
     int songID = 0;            // k45 (custom song)
-    int ratings = 0;           // k8 (rating denominator)
-    int ratingsSum = 0;        // k9 (rating numerator)
-    bool demon = false;        // k25
-    int demonDifficulty = 0;   // k76: 3 easy, 4 medium, 0 hard, 5 insane, 6 extreme
-    bool hasDifficulty = false;
 };
 
 inline std::string trim(const std::string& s) {
@@ -49,19 +44,6 @@ inline int intKey(const std::string& xml, const std::string& key) {
     try { return std::stoi(*v); } catch (...) { return 0; }
 }
 
-inline bool boolKey(const std::string& xml, const std::string& key) {
-    auto pos = xml.find("<k>" + key + "</k>");
-    if (pos == std::string::npos) return false;
-    pos += key.size() + 7;
-    pos = xml.find_first_not_of(" \\t\\r\\n", pos);
-    if (pos == std::string::npos) return false;
-    return xml.compare(pos, 7, "<true/>") == 0 || xml.compare(pos, 8, "<true />") == 0;
-}
-
-inline bool hasKey(const std::string& xml, const std::string& key) {
-    return xml.find("<k>" + key + "</k>") != std::string::npos;
-}
-
 // `decoded` is the gunzip'd outer layer of a .gdlvl. If it is a plist, pull the fields out of it.
 // Otherwise the file was a bare level string and `original` is used as-is.
 inline std::optional<ParsedLevel> parseLevel(const std::string& original, const std::string& decoded) {
@@ -73,14 +55,6 @@ inline std::optional<ParsedLevel> parseLevel(const std::string& original, const 
         if (auto n = between(decoded, "<k>k2</k><s>", "</s>")) out.name = xmlUnescape(*n);
         out.audioTrack = intKey(decoded, "k8");
         out.songID = intKey(decoded, "k45");
-        // The plist's k8/k9 pair describes the normal difficulty rating.
-        // Demon state and its sub-difficulty are stored separately.
-        out.ratings = intKey(decoded, "k8");
-        out.ratingsSum = intKey(decoded, "k9");
-        out.demon = boolKey(decoded, "k25");
-        out.demonDifficulty = intKey(decoded, "k76");
-        out.hasDifficulty = hasKey(decoded, "k8") || hasKey(decoded, "k9") ||
-                            hasKey(decoded, "k25") || hasKey(decoded, "k76");
         return out;
     }
     if (decoded.rfind("kS", 0) == 0 || decoded.rfind("kA", 0) == 0) {   // bare compressed level string
