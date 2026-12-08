@@ -178,6 +178,7 @@ class EmoteEditorPopup : public geode::Popup<> {
 protected:
     TextInput* m_groupInput = nullptr;
     TextInput* m_emoteInput = nullptr;
+    TextInput* m_newNameInput = nullptr;
     CCLabelBMFont* m_groupLabel = nullptr;
     CCLabelBMFont* m_emoteLabel = nullptr;
     CCLabelBMFont* m_helpLabel = nullptr;
@@ -197,24 +198,34 @@ protected:
         m_groupInput->setPosition({ size.width / 2.f, size.height - 76.f });
         m_mainLayer->addChild(m_groupInput);
 
-        auto emoteTitle = CCLabelBMFont::create("Emote name to delete", "goldFont.fnt");
-        emoteTitle->setScale(0.55f);
-        emoteTitle->setPosition({ size.width / 2.f, size.height - 112.f });
+        auto emoteTitle = CCLabelBMFont::create("Current emote name", "goldFont.fnt");
+        emoteTitle->setScale(0.52f);
+        emoteTitle->setPosition({ size.width / 2.f, size.height - 108.f });
         m_mainLayer->addChild(emoteTitle);
 
         m_emoteInput = TextInput::create(210.f, "Example: happy_cat", "bigFont.fnt");
         m_emoteInput->setMaxCharCount(48);
-        m_emoteInput->setPosition({ size.width / 2.f, size.height - 140.f });
+        m_emoteInput->setPosition({ size.width / 2.f, size.height - 132.f });
         m_mainLayer->addChild(m_emoteInput);
+
+        auto newNameTitle = CCLabelBMFont::create("New name (for rename)", "goldFont.fnt");
+        newNameTitle->setScale(0.52f);
+        newNameTitle->setPosition({ size.width / 2.f, size.height - 158.f });
+        m_mainLayer->addChild(newNameTitle);
+
+        m_newNameInput = TextInput::create(210.f, "Enter new emote name", "bigFont.fnt");
+        m_newNameInput->setMaxCharCount(48);
+        m_newNameInput->setPosition({ size.width / 2.f, size.height - 181.f });
+        m_mainLayer->addChild(m_newNameInput);
 
         m_groupLabel = CCLabelBMFont::create("", "chatFont.fnt");
         m_groupLabel->setScale(0.48f);
-        m_groupLabel->setPosition({ size.width / 2.f, size.height - 170.f });
+        m_groupLabel->setPosition({ size.width / 2.f, size.height - 205.f });
         m_mainLayer->addChild(m_groupLabel);
 
         m_emoteLabel = CCLabelBMFont::create("", "chatFont.fnt");
         m_emoteLabel->setScale(0.43f);
-        m_emoteLabel->setPosition({ size.width / 2.f, size.height - 192.f });
+        m_emoteLabel->setPosition({ size.width / 2.f, size.height - 225.f });
         m_mainLayer->addChild(m_emoteLabel);
 
         m_helpLabel = CCLabelBMFont::create("", "chatFont.fnt");
@@ -231,8 +242,9 @@ protected:
 
         makeButton("Use / Create", menu_selector(EmoteEditorPopup::onUseGroup), { 85.f, 83.f });
         makeButton("Import PNG", menu_selector(EmoteEditorPopup::onImport), { 265.f, 83.f });
-        makeButton("Delete Emote", menu_selector(EmoteEditorPopup::onDeleteEmote), { 85.f, 48.f });
-        makeButton("Delete Group", menu_selector(EmoteEditorPopup::onDeleteGroup), { 265.f, 48.f });
+        makeButton("Rename Emote", menu_selector(EmoteEditorPopup::onRenameEmote), { 85.f, 48.f });
+        makeButton("Delete Emote", menu_selector(EmoteEditorPopup::onDeleteEmote), { 265.f, 48.f });
+        makeButton("Delete Group", menu_selector(EmoteEditorPopup::onDeleteGroup), { 175.f, 18.f });
 
         this->refreshInfo();
         return true;
@@ -365,6 +377,88 @@ protected:
             )->show();
         });
 #endif
+    }
+
+    void onRenameEmote(CCObject*) {
+        auto oldRawName = m_emoteInput->getString();
+        auto newRawName = m_newNameInput->getString();
+        if (oldRawName.empty() || newRawName.empty()) {
+            Notification::create("Enter the current name and the new name.", NotificationIcon::Error)->show();
+            return;
+        }
+
+        auto* group = findGroup(g_selectedGroup);
+        if (!group) return;
+
+        auto oldName = makeEmoteName(oldRawName);
+        auto newName = makeEmoteName(newRawName);
+        if (oldName == newName) {
+            Notification::create("That is already the emote's name.", NotificationIcon::Warning)->show();
+            return;
+        }
+
+        auto found = group->container->DefByName(oldName);
+        if (found.isErr()) {
+            Notification::create("The current emote name was not found.", NotificationIcon::Error)->show();
+            return;
+        }
+
+        if (group->container->DefByName(newName).isOk()) {
+            Notification::create("An emote with that name already exists.", NotificationIcon::Error)->show();
+            return;
+        }
+
+        // Find the saved PNG so the new name survives a restart.
+        asp::fs::Path oldFile;
+        bool hasFile = false;
+        auto scanFolder = [&](asp::fs::Path const& folder) {
+            auto files = file::readDirectory(folder);
+            if (files.isErr()) return;
+            for (auto const& path : files.unwrap()) {
+                if (isPng(path) && makeEmoteName(getFilename(path)) == oldName) {
+                    oldFile = path;
+                    hasFile = true;
+                    return;
+                }
+            }
+        };
+        scanFolder(group->folder);
+        if (!hasFile && group->name == "default") scanFolder(getRootFolder());
+
+        if (!hasFile) {
+            Notification::create("Could not find the saved PNG for that emote.", NotificationIcon::Error)->show();
+            return;
+        }
+
+        auto oldPath = std::filesystem::path(oldFile.string());
+        auto newPath = oldPath.parent_path() / (newName + ".png");
+        std::error_code ec;
+        if (std::filesystem::exists(newPath, ec)) {
+            Notification::create("A PNG with the new name already exists.", NotificationIcon::Error)->show();
+            return;
+        }
+
+        std::filesystem::rename(oldPath, newPath, ec);
+        if (ec) {
+            Notification::create("Could not rename the saved PNG file.", NotificationIcon::Error)->show();
+            return;
+        }
+
+        // The API has no direct rename method. Add an alias under the new name,
+        // then disable the old definition. On restart, the renamed PNG loads natively.
+        auto alias = group->container->AddAliasForEmote(found.unwrap(), newName);
+        if (alias.isErr()) {
+            std::error_code rollbackError;
+            std::filesystem::rename(newPath, oldPath, rollbackError);
+            Notification::create("The API could not create the renamed emote.", NotificationIcon::Error)->show();
+            return;
+        }
+
+        found.unwrap()->SetEnabled(false);
+        m_emoteInput->setString(newName);
+        m_newNameInput->setString("");
+        this->refreshInfo();
+        Notification::create(fmt::format("Renamed '{}' to '{}'. Restart to fully refresh the picker.", oldName, newName), NotificationIcon::Success)->show();
     }
 
     void onDeleteEmote(CCObject*) {
