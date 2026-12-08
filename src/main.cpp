@@ -393,7 +393,7 @@ protected:
         auto oldName = makeEmoteName(oldRawName);
         auto newName = makeEmoteName(newRawName);
         if (oldName == newName) {
-            Notification::create("That is already the emote's name.", NotificationIcon::Warning)->show();
+            Notification::create("That is already the emote's name.", NotificationIcon::Error)->show();
             return;
         }
 
