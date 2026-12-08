@@ -8,15 +8,23 @@
 	},
 	"id": "user.custom-main-levels",
 	"name": "Custom Main Levels",
-	"version": "v1.1.0",
-	"developer": "claude",
-	"description": "Replace the main levels with your own .gdlvl files, and edit their names, descriptions, songs, difficulty faces and stars in-game.",
+	"version": "v1.2.0",
+	"developer": "user",
+	"description": "Import .gdlvl files directly, replace main-level contents, edit metadata, and choose how many main levels are shown.",
 	"settings": {
 		"verbose-log": {
 			"type": "bool",
 			"name": "Verbose logging",
-			"description": "Replace the main levels with your own .gdlvl files, and edit their names, descriptions, songs, difficulty faces and stars in-game.",
+			"description": "Write extra details to the Geode log.",
 			"default": true
+		},
+		"max-levels": {
+			"type": "int",
+			"name": "Main levels shown",
+			"description": "Maximum number of built-in main-level pages to show (1-22).",
+			"default": 22,
+			"min": 1,
+			"max": 22
 		}
 	}
 }

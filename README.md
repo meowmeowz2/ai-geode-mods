@@ -1,7 +1,8 @@
 # Custom Main Levels (Geode mod)
-# NOTE MADE BY CLAUDE NOT ME !!!!!!!!!!!!!!!!!!
+
 Replaces the built-in main levels with your own `.gdlvl` files, and lets you edit each level's name,
-description, song, difficulty face and stars **in-game**. Targets Geode 6.1.0 / Geometry Dash 2.2091.
+description, song, difficulty face and stars **in-game**. Targets Geode 6.1.0 / Geometry Dash 2.2091,
+including Android64 (arm64-v8a).
 
 ## Editing in-game
 Open the main levels screen and press **Edit level** (bottom right). It edits the level on the page you are on:
@@ -15,8 +16,11 @@ Open the main levels screen and press **Edit level** (bottom right). It edits th
 | Stars | Number shown on the level. |
 
 - **Save** applies the change and reloads the screen on the same page. Edits are saved and survive restarts.
-- **Reload files** re-reads the `levels` folder (see below) so you can swap a level without restarting.
-- **Reset** clears your edits for that level. Values the game already changed go back to normal after a restart.
+- **Import .gdlvl** opens the device file picker and imports the selected file into the level currently open. The file is validated before replacing the existing file for that level.
+- **Reload** re-reads the `levels` folder (see below) so you can swap a level without restarting.
+- **Reset** clears your metadata edits for that level.
+
+The **Main levels shown** setting limits the carousel to 1-22 built-in main levels. Geometry Dash itself has 22 built-in main-level pages; this setting can shorten that list, not extend the game's carousel beyond 22.
 
 Priority when several things set the same field: your in-game edits, then the `.gdlvl` file, then vanilla.
 
@@ -34,7 +38,8 @@ Needs Geode SDK 6.x and CLI 4.0.0 or newer, C++23. Setup: https://docs.geode-sdk
 
     geode build
 
-Or push this folder to GitHub: the included workflow builds Windows / macOS / Android and uploads a `.geode`.
+Or push this folder to GitHub: the included workflow builds Windows / macOS / Android32 / Android64 and uploads a `.geode`.
+For a local Android64 build, use `geode build -p android64` with the Android NDK and Geode Android64 SDK binaries installed.
 
 ## Layout
 - `src/main.cpp`   hooks, file loading, applying overrides (idempotent, runs whenever the game hands out a main level)
