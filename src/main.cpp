@@ -206,6 +206,7 @@ static void setDifficulty(GJGameLevel* level, int idx) {
     level->m_ratingsSum = f.ratingsSum;
     level->m_demon = f.demon;
     level->m_demonDifficulty = f.demonDiff;
+    level->m_autoLevel = false;
     level->m_difficulty = static_cast<GJDifficulty>(f.difficultyEnum);
 }
 
@@ -221,6 +222,21 @@ static void applyToLevel(GJGameLevel* level, int levelID) {
         if (!f.name.empty()) level->m_levelName = f.name;
         if (f.songID > 0) setSong(level, 2, f.songID);
         else setSong(level, 1, f.audioTrack);
+        if (f.hasDifficulty) {
+            level->m_ratings = f.ratings;
+            level->m_ratingsSum = f.ratingsSum;
+            level->m_demon = f.demon;
+            level->m_demonDifficulty = f.demon ? f.demonDifficulty : 0;
+            level->m_autoLevel = false;
+            if (f.demon) {
+                level->m_difficulty = static_cast<GJDifficulty>(6);
+            } else if (f.ratings > 0) {
+                int normalDifficulty = std::clamp(f.ratingsSum / f.ratings / 10, 1, 5);
+                level->m_difficulty = static_cast<GJDifficulty>(normalDifficulty);
+            } else {
+                level->m_difficulty = static_cast<GJDifficulty>(-1);
+            }
+        }
     }
 
     auto u = getUser(levelID);
