@@ -12,7 +12,7 @@ Open the main levels screen and press **Edit level** (bottom right). It edits th
 | Name | Empty keeps the current name. |
 | Description | Stored on the level. The game has no screen that shows a main level's description, so it is only visible in this editor. |
 | Song | Tap to cycle Keep / Official / Custom ID, then type the track number or song ID. |
-| Difficulty face | Tap to cycle: N/A, Easy ... Insane, Easy Demon ... Extreme Demon. N/A is stored as an unrated level; demon sub-difficulty is read from the imported level file. |
+| Difficulty face | Tap to cycle: N/A, Easy ... Insane, Easy Demon ... Extreme Demon. N/A is stored as an unrated level; demon sub-difficulty is set by the selected difficulty. |
 | Stars | Number shown on the level. |
 
 - **Save** applies the change and reloads the screen on the same page. Edits are saved and survive restarts.
