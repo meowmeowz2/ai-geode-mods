@@ -1,4 +1,6 @@
 #include <Geode/Geode.hpp>
+#include <cctype>
+#include <algorithm>
 #include <Geode/utils/file.hpp>
 #include <kx_.custom-emotes-api/CustomEmotes.hpp>
 
@@ -78,7 +80,7 @@ namespace {
         FLAlertLayer::create(
             "Custom Emote Maker",
             fmt::format(
-                "Put PNG files in this folder, then reopen the maker to register them:\n\n{}\n\nEach PNG is imported using its filename as the emote name. Maximum: 150 emotes.",
+                "Put PNG files in this folder, then restart Geometry Dash to register them:\n\n{}\n\nEach PNG is imported using its filename as the emote name. Maximum: 150 emotes.",
                 folder.string()
             ),
             "Close"
@@ -86,7 +88,7 @@ namespace {
 #else
         file::FilePickOptions options;
         options.filters.push_back({ "PNG images", { "png" } });
-        file::pick(file::PickMode::OpenFile, options).listen([](file::PickResult result) {
+        async::spawn(file::pick(file::PickMode::OpenFile, options), [](file::PickResult result) {
             if (result.isErr()) {
                 FLAlertLayer::create("Emote Maker", "The file picker failed.", "OK")->show();
                 return;
