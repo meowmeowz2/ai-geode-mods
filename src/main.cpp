@@ -101,7 +101,7 @@ namespace {
         )->show();
 #else
         file::FilePickOptions options;
-        options.filters.push_back({ "PNG images", { "png" } });
+        options.filters.push_back({ "PNG images", { ".png" } });
         async::spawn(file::pick(file::PickMode::OpenFile, options), [](file::PickResult result) {
             if (result.isErr()) {
                 FLAlertLayer::create("Emote Maker", "The file picker failed.", "OK")->show();
