@@ -1,5 +1,6 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/MenuLayer.hpp>
+#include <Geode/ui/Popup.hpp>
 #include <Geode/utils/file.hpp>
 #include <kx_.custom-emotes-api/CustomEmotes.hpp>
 #include <algorithm>
@@ -174,7 +175,7 @@ namespace {
     }
 }
 
-class EmoteEditorPopup : public geode::Popup<> {
+class EmoteEditorPopup : public geode::Popup {
 protected:
     TextInput* m_groupInput = nullptr;
     TextInput* m_emoteInput = nullptr;
@@ -183,7 +184,7 @@ protected:
     CCLabelBMFont* m_emoteLabel = nullptr;
     CCLabelBMFont* m_helpLabel = nullptr;
 
-    bool setup() override {
+    void buildUI() {
         this->setTitle("Custom Emote Manager");
 
         auto size = m_mainLayer->getContentSize();
@@ -247,7 +248,6 @@ protected:
         makeButton("Delete Group", menu_selector(EmoteEditorPopup::onDeleteGroup), { 175.f, 18.f });
 
         this->refreshInfo();
-        return true;
     }
 
     void refreshInfo() {
@@ -534,7 +534,8 @@ protected:
 public:
     static EmoteEditorPopup* create() {
         auto ret = new EmoteEditorPopup();
-        if (ret->initAnchored(350.f, 300.f)) {
+        if (ret->init(350.f, 300.f)) {
+            ret->buildUI();
             ret->autorelease();
             return ret;
         }
