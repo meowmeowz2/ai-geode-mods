@@ -30,10 +30,18 @@ namespace {
     }
 
     bool isPng(asp::fs::Path const& path) {
-        auto ext = path.extension().string();
+        auto extension = path.extension();
+        if (!extension) return false;
+
+        std::string ext(*extension);
         std::transform(ext.begin(), ext.end(), ext.begin(),
             [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
         return ext == ".png";
+    }
+
+    std::string getFilename(asp::fs::Path const& path) {
+        auto filename = path.filename();
+        return filename ? filename->string() : "custom_emote.png";
     }
 
     void registerImage(asp::fs::Path const& path) {
@@ -45,7 +53,7 @@ namespace {
         CustomEmoteOptions options;
         options.scale = 0.8f;
 
-        auto name = makeEmoteName(path.filename().string());
+        auto name = makeEmoteName(getFilename(path));
         auto result = g_container->NewEmoteFromImage(path.string(), name, options);
         if (result.isErr()) {
             log::warn("Could not register emote '{}': {}", name, result.unwrapErr());
@@ -76,7 +84,12 @@ namespace {
     void openMaker() {
 #ifdef GEODE_IS_ANDROID
         auto folder = Mod::get()->getSaveDir() / SAVE_FOLDER;
-        file::createDirectoryAll(folder);
+        auto made = file::createDirectoryAll(folder);
+        if (made.isErr()) {
+            FLAlertLayer::create("Custom Emote Maker", "Could not create the emote folder.", "Close")->show();
+            return;
+        }
+
         FLAlertLayer::create(
             "Custom Emote Maker",
             fmt::format(
@@ -125,7 +138,7 @@ namespace {
             registerImage(destination);
             FLAlertLayer::create(
                 "Emote Maker",
-                fmt::format("Imported '{}'. It should now appear in the custom emotes section.", makeEmoteName(source.filename().string())),
+                fmt::format("Imported '{}'. It should now appear in the custom emotes section.", makeEmoteName(getFilename(source))),
                 "OK"
             )->show();
         });
@@ -143,7 +156,7 @@ $on_mod(Loaded) {
     loadSavedEmotes();
 }
 
-$modify(EmoteMakerMenuLayer, MenuLayer) {
+$modify(MenuLayer) {
     bool init() {
         if (!MenuLayer::init()) return false;
 
@@ -154,7 +167,7 @@ $modify(EmoteMakerMenuLayer, MenuLayer) {
         auto button = CCMenuItemSpriteExtra::create(
             buttonSprite,
             this,
-            menu_selector(EmoteMakerMenuLayer::onOpenEmoteMaker)
+            menu_selector(MenuLayer::onOpenEmoteMaker)
         );
         button->setPosition({ CCDirector::sharedDirector()->getWinSize().width / 2.f, 28.f });
         menu->addChild(button);
