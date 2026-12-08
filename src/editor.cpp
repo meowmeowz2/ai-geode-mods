@@ -2,8 +2,6 @@
 #include <Geode/modify/LevelSelectLayer.hpp>
 #include <Geode/ui/Popup.hpp>
 #include <Geode/ui/TextInput.hpp>
-#include <Geode/utils/async.hpp>
-#include <Geode/utils/file.hpp>
 
 #include "overrides.hpp"
 
@@ -25,6 +23,9 @@ protected:
     CCMenu* m_menu = nullptr;
     CCMenuItemSpriteExtra* m_songTypeBtn = nullptr;
     CCMenuItemSpriteExtra* m_diffBtn = nullptr;
+    CCMenuItemSpriteExtra* m_fileBtn = nullptr;
+    std::vector<std::string> m_levelFiles;
+    size_t m_selectedFile = 0;
 
     static char const* songTypeName(int type) {
         return type == 1 ? "Official track" : type == 2 ? "Custom song ID" : "Keep current";
@@ -54,6 +55,9 @@ protected:
 
     bool init(int levelID) {
         if (!Popup::init(430.f, 380.f)) return false;
+        auto win = CCDirector::get()->getWinSize();
+        float responsiveScale = std::min({1.f, (win.width - 24.f) / 430.f, (win.height - 24.f) / 380.f});
+        setScale(std::max(0.65f, responsiveScale));
         m_levelID = levelID;
         m_u = cml::getUser(levelID);
         this->setTitle(fmt::format("Main Level {}", levelID).c_str());
@@ -100,11 +104,14 @@ protected:
         m_stars->setPosition({right - 35.f, top - 250.f});
         m_mainLayer->addChild(m_stars);
 
-        // File actions are separate from metadata edits.
-        addButton("Import .gdlvl", menu_selector(EditLevelPopup::onImport), {left + 48.f, 28.f}, 105.f);
-        addButton("Save", menu_selector(EditLevelPopup::onSave), {left + 155.f, 28.f}, 72.f);
-        addButton("Reload", menu_selector(EditLevelPopup::onReload), {left + 260.f, 28.f}, 90.f);
-        addButton("Reset", menu_selector(EditLevelPopup::onReset), {right - 25.f, 28.f}, 72.f);
+        // Choose from files already in the mod save directory; no device picker is used.
+        m_levelFiles = cml::getLevelFiles();
+        m_fileBtn = addButton("No .gdlvl files found", menu_selector(EditLevelPopup::onNextFile), {size.width / 2.f, 48.f}, 230.f);
+        updateFileButton();
+        addButton("Import selected", menu_selector(EditLevelPopup::onImport), {left + 58.f, 18.f}, 105.f);
+        addButton("Save", menu_selector(EditLevelPopup::onSave), {left + 165.f, 18.f}, 72.f);
+        addButton("Reload", menu_selector(EditLevelPopup::onReload), {right - 88.f, 18.f}, 78.f);
+        addButton("Reset", menu_selector(EditLevelPopup::onReset), {right - 20.f, 18.f}, 68.f);
         return true;
     }
 
@@ -151,41 +158,39 @@ protected:
         refreshScreen();
     }
 
+    void updateFileButton() {
+        if (!m_fileBtn) return;
+        if (m_levelFiles.empty()) {
+            setBtnText(m_fileBtn, "No .gdlvl files found");
+            m_fileBtn->setEnabled(false);
+            return;
+        }
+        m_selectedFile %= m_levelFiles.size();
+        auto filename = std::filesystem::path(m_levelFiles[m_selectedFile]).filename().string();
+        if (filename.size() > 28) filename = filename.substr(0, 25) + "...";
+        setBtnText(m_fileBtn, fmt::format("File: {}", filename));
+        m_fileBtn->setEnabled(true);
+    }
+
+    void onNextFile(CCObject*) {
+        if (m_levelFiles.empty()) return;
+        m_selectedFile = (m_selectedFile + 1) % m_levelFiles.size();
+        updateFileButton();
+    }
+
     void onImport(CCObject*) {
-        geode::utils::file::FilePickOptions options;
-        options.filters.push_back({"Geometry Dash Level", {"gdlvl"}});
-        const int targetLevel = m_levelID;
-
-        geode::async::spawn(
-            geode::utils::file::pick(geode::utils::file::PickMode::OpenFile, std::move(options)),
-            [targetLevel](geode::utils::file::PickResult result) {
-                if (result.isErr()) {
-                    FLAlertLayer::create("Import failed", "Could not open the selected file.", "OK")->show();
-                    return;
-                }
-                auto selected = result.unwrap();
-                if (!selected) return;
-
-                auto path = selected->string();
-                auto extension = std::filesystem::path(path).extension().string();
-                std::transform(extension.begin(), extension.end(), extension.begin(), [](unsigned char c) {
-                    return static_cast<char>(std::tolower(c));
-                });
-                if (extension != ".gdlvl") {
-                    FLAlertLayer::create("Wrong file", "Please select a .gdlvl file.", "OK")->show();
-                    return;
-                }
-
-                if (!cml::importLevelFile(targetLevel, path)) {
-                    FLAlertLayer::create("Invalid level", "That file could not be imported. Make sure it contains valid Geometry Dash level data.", "OK")->show();
-                    return;
-                }
-
-                FLAlertLayer::create("Imported", fmt::format("The selected level was imported into main level {}.", targetLevel).c_str(), "OK")->show();
-                auto scene = LevelSelectLayer::scene(targetLevel - 1);
-                CCDirector::get()->replaceScene(CCTransitionFade::create(0.25f, scene));
-            }
-        );
+        if (m_levelFiles.empty()) {
+            FLAlertLayer::create("No level files", "Put .gdlvl files in the mod's levels folder, then press Reload.", "OK")->show();
+            return;
+        }
+        auto const path = m_levelFiles[m_selectedFile];
+        if (!cml::importLevelFile(m_levelID, path)) {
+            FLAlertLayer::create("Invalid level", "That file could not be imported. Make sure it contains valid Geometry Dash level data.", "OK")->show();
+            return;
+        }
+        FLAlertLayer::create("Imported", fmt::format("Imported {} into main level {}.", std::filesystem::path(path).filename().string(), m_levelID).c_str(), "OK")->show();
+        auto scene = LevelSelectLayer::scene(m_levelID - 1);
+        CCDirector::get()->replaceScene(CCTransitionFade::create(0.25f, scene));
     }
 
     void onReset(CCObject*) {
