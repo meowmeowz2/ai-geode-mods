@@ -1,6 +1,7 @@
 // Shared declarations. Keep this header free of Geode includes.
 #pragma once
 #include <string>
+#include <vector>
 
 namespace cml {
 
@@ -55,6 +56,7 @@ UserOverride getUser(int levelID);
 void saveUser(int levelID, UserOverride const& u);
 void clearUser(int levelID);
 void reloadFiles();          // re-scan the levels folder
+std::vector<std::string> getLevelFiles(); // list .gdlvl files in the mod save directory
 bool importLevelFile(int levelID, std::string const& sourcePath); // validate and copy a picked .gdlvl into levels/<id>.gdlvl
 int getMaxLevels();
 bool hasFile(int levelID);   // is there a levels/<id>.gdlvl override?
