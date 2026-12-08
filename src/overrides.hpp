@@ -36,7 +36,7 @@ struct DiffFields {
 // Values GD uses for each face. Index matches kDiffNames (index 0 is not valid here).
 inline DiffFields diffFields(int idx) {
     switch (idx) {
-        case 1:  return {0, 0, false, 0, 0};     // N/A
+        case 1:  return {0, 0, false, 0, -1};    // N/A (GD uses -1 for unrated)
         case 2:  return {10, 10, false, 0, 1};   // Easy
         case 3:  return {10, 20, false, 0, 2};   // Normal
         case 4:  return {10, 30, false, 0, 3};   // Hard
