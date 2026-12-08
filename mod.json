@@ -6,25 +6,12 @@
     "mac": "2.2091",
     "ios": "2.2091"
   },
-  "id": "ai.example-mod",
-  "name": "Example Mod",
+  "id": "ai.custom-emote-maker",
+  "name": "Custom Emote Maker",
   "version": "v1.0.0",
-  "developer": "ai",
-  "description": "A simple starting point for a Geode mod.",
-  "settings": {
-    "enabled": {
-      "type": "bool",
-      "name": "Enable example feature",
-      "description": "Turns the example feature on or off.",
-      "default": true
-    },
-    "example-value": {
-      "type": "int",
-      "name": "Example value",
-      "description": "A sample integer setting.",
-      "default": 10,
-      "min": 0,
-      "max": 100
-    }
+  "developer": "meowmeowz2",
+  "description": "Import PNG images and register them as custom Geometry Dash emotes.",
+  "dependencies": {
+    "kx_.custom-emotes-api": ">=1.0.0"
   }
 }
