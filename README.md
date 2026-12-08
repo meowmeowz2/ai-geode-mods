@@ -16,7 +16,7 @@ Open the main levels screen and press **Edit level** (bottom right). It edits th
 | Stars | Number shown on the level. |
 
 - **Save** applies the change and reloads the screen on the same page. Edits are saved and survive restarts.
-- **Import .gdlvl** opens the device file picker and imports the selected file into the level currently open. The file is validated before replacing the existing file for that level.
+- **Select file** cycles through `.gdlvl` files in the mod's `levels/` folder. **Import selected** validates the chosen file and imports it into the level currently open. No Android/device file picker is used.
 - **Reload** re-reads the `levels` folder (see below) so you can swap a level without restarting.
 - **Reset** clears your metadata edits for that level.
 
@@ -26,9 +26,10 @@ Priority when several things set the same field: your in-game edits, then the `.
 
 ## Replacing level data with files
 1. In Geode's mod list open **Custom Main Levels** and open its save directory. A `levels` folder is created there.
-2. Put `.gdlvl` files in it, **named by level ID**: `1.gdlvl` = Stereo Madness ... `22.gdlvl` = Dash.
-   Anything after the number is ignored (`3 Polargeist.gdlvl` works).
-3. Press **Reload files** in the editor (or restart). The file's name and song are used unless you edited them.
+2. Put any `.gdlvl` files in that folder. The in-game selector lists them by filename.
+3. In the editor, press **Reload**, tap **File: ...** to cycle through the files, then press **Import selected** to assign one to the main level currently open. The file is validated before import.
+
+For automatic overrides without importing, name files by target level ID: `1.gdlvl` = Stereo Madness ... `22.gdlvl` = Dash. Anything after the number is ignored (`3 Polargeist.gdlvl` works).
 
 Files can be a full `.gdlvl` (base64url+gzip plist) or a bare compressed level string.
 Custom songs only play if that song is already downloaded or available in-game.
