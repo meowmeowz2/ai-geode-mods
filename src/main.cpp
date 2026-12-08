@@ -252,3 +252,14 @@ class $modify(CMLLevelManager, GameLevelManager) {
         return level;
     }
 };
+
+// Main-level geometry is fetched separately from the GJGameLevel metadata.
+// Returning the imported k4 string here is what actually replaces the playable
+// contents; changing GJGameLevel::m_levelString alone is overwritten by GD.
+class $modify(CMLLocalLevelManager, LocalLevelManager) {
+    std::string getMainLevelString(int levelID) {
+        auto custom = cml::getLevelString(levelID);
+        if (!custom.empty()) return custom;
+        return LocalLevelManager::getMainLevelString(levelID);
+    }
+};
