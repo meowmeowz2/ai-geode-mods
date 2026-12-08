@@ -6,6 +6,7 @@
 #include <fstream>
 #include <map>
 #include <sstream>
+#include <algorithm>
 
 #include "overrides.hpp"
 #include "parse.hpp"
@@ -85,6 +86,46 @@ void reloadFiles() {
     s_loaded = false;
     s_files.clear();
     loadFiles();
+}
+
+bool importLevelFile(int levelID, std::string const& sourcePath) {
+    if (levelID < 1 || levelID > 999999) return false;
+
+    std::string raw;
+    if (!readFile(sourcePath, raw)) {
+        log::warn("Could not read imported level file: {}", sourcePath);
+        return false;
+    }
+
+    auto content = trim(raw);
+    auto decoded = std::string(ZipUtils::decompressString(content, false, 0));
+    if (!parseLevel(content, decoded)) {
+        log::warn("Rejected imported file: it is not a valid .gdlvl level");
+        return false;
+    }
+
+    std::error_code ec;
+    std::filesystem::path dir(levelsDirString());
+    std::filesystem::create_directories(dir, ec);
+    if (ec) {
+        log::warn("Could not create levels directory: {}", ec.message());
+        return false;
+    }
+
+    auto destination = dir / (std::to_string(levelID) + ".gdlvl");
+    std::ofstream out(destination, std::ios::binary | std::ios::trunc);
+    if (!out) return false;
+    out.write(raw.data(), static_cast<std::streamsize>(raw.size()));
+    out.close();
+    if (!out) return false;
+
+    reloadFiles();
+    return hasFile(levelID);
+}
+
+int getMaxLevels() {
+    auto value = Mod::get()->getSettingValue<int64_t>("max-levels");
+    return static_cast<int>(std::clamp<int64_t>(value, 1, 22));
 }
 
 bool hasFile(int levelID) {

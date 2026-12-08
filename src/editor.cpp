@@ -2,14 +2,18 @@
 #include <Geode/modify/LevelSelectLayer.hpp>
 #include <Geode/ui/Popup.hpp>
 #include <Geode/ui/TextInput.hpp>
+#include <Geode/utils/async.hpp>
+#include <Geode/utils/file.hpp>
 
 #include "overrides.hpp"
 
+#include <algorithm>
+#include <cctype>
+#include <filesystem>
+#include <utility>
+
 using namespace geode::prelude;
 
-// In-game editor for one main level. Everything here is plain UI wiring; the actual
-// overriding happens in main.cpp (cml::applyToLevel), which re-runs whenever the game
-// asks for the level.
 class EditLevelPopup : public geode::Popup {
 protected:
     int m_levelID = 1;
@@ -18,83 +22,89 @@ protected:
     TextInput* m_desc = nullptr;
     TextInput* m_songId = nullptr;
     TextInput* m_stars = nullptr;
-    CCMenu* m_menu = nullptr;   // our own menu, origin at the popup's bottom-left
+    CCMenu* m_menu = nullptr;
     CCMenuItemSpriteExtra* m_songTypeBtn = nullptr;
     CCMenuItemSpriteExtra* m_diffBtn = nullptr;
 
-    static char const* songTypeName(int t) {
-        return t == 1 ? "Song: Official" : t == 2 ? "Song: Custom ID" : "Song: Keep";
+    static char const* songTypeName(int type) {
+        return type == 1 ? "Official track" : type == 2 ? "Custom song ID" : "Keep current";
     }
 
     void setBtnText(CCMenuItemSpriteExtra* btn, std::string const& text) {
         if (auto spr = typeinfo_cast<ButtonSprite*>(btn->getNormalImage())) spr->setString(text.c_str());
     }
 
-    CCMenuItemSpriteExtra* addButton(char const* text, SEL_MenuHandler cb, CCPoint pos, float width = 0.f) {
-        auto spr = width > 0.f ? ButtonSprite::create(text, (int)width, true, "goldFont.fnt", "GJ_button_01.png", 30.f, 0.7f)
-                               : ButtonSprite::create(text);
-        auto btn = CCMenuItemSpriteExtra::create(spr, this, cb);
+    CCMenuItemSpriteExtra* addButton(char const* text, SEL_MenuHandler callback, CCPoint pos, float width = 0.f) {
+        auto spr = width > 0.f
+            ? ButtonSprite::create(text, static_cast<int>(width), true, "goldFont.fnt", "GJ_button_01.png", 30.f, 0.7f)
+            : ButtonSprite::create(text);
+        auto btn = CCMenuItemSpriteExtra::create(spr, this, callback);
         btn->setPosition(pos);
         m_menu->addChild(btn);
         return btn;
     }
 
-    void addLabel(char const* text, CCPoint pos) {
-        auto lbl = CCLabelBMFont::create(text, "bigFont.fnt");
-        lbl->setScale(0.4f);
-        lbl->setAnchorPoint({0.f, 0.5f});
-        lbl->setPosition(pos);
-        m_mainLayer->addChild(lbl);
+    void addLabel(char const* text, CCPoint pos, float scale = 0.42f) {
+        auto label = CCLabelBMFont::create(text, "bigFont.fnt");
+        label->setScale(scale);
+        label->setAnchorPoint({0.f, 0.5f});
+        label->setPosition(pos);
+        m_mainLayer->addChild(label);
     }
 
     bool init(int levelID) {
-        if (!Popup::init(400.f, 290.f)) return false;
+        if (!Popup::init(430.f, 380.f)) return false;
         m_levelID = levelID;
         m_u = cml::getUser(levelID);
-        this->setTitle(fmt::format("Edit main level {}", levelID).c_str());
+        this->setTitle(fmt::format("Main Level {}", levelID).c_str());
 
         auto size = m_mainLayer->getContentSize();
         m_menu = CCMenu::create();
         m_menu->setPosition({0.f, 0.f});
         m_mainLayer->addChild(m_menu);
 
-        float left = 24.f, top = size.height - 56.f;
+        const float left = 24.f;
+        const float right = size.width - 24.f;
+        const float top = size.height - 52.f;
 
-        addLabel("Name", {left, top + 12.f});
-        m_name = TextInput::create(250.f, "(leave empty to keep)");
+        // Level metadata section
+        addLabel("LEVEL DETAILS", {left, top}, 0.36f);
+        addLabel("Name", {left, top - 27.f});
+        m_name = TextInput::create(285.f, "Leave empty to keep current name");
         m_name->setString(m_u.name);
-        m_name->setPosition({left + 125.f, top - 10.f});
+        m_name->setPosition({left + 190.f, top - 52.f});
         m_mainLayer->addChild(m_name);
 
-        addLabel("Description", {left, top - 38.f});
-        m_desc = TextInput::create(350.f, "(shown here only; the game has no screen for it)");
+        addLabel("Description", {left, top - 83.f});
+        m_desc = TextInput::create(365.f, "Description (stored only)");
         m_desc->setString(m_u.desc);
-        m_desc->setPosition({left + 175.f, top - 60.f});
+        m_desc->setPosition({size.width / 2.f, top - 108.f});
         m_mainLayer->addChild(m_desc);
 
-        addLabel("Song", {left, top - 88.f});
-        m_songTypeBtn = addButton(songTypeName(m_u.songType), menu_selector(EditLevelPopup::onSongType),
-                                  {left + 80.f, top - 112.f});
-        m_songId = TextInput::create(110.f, "song ID");
+        // Audio and rating section
+        addLabel("AUDIO & RATING", {left, top - 143.f}, 0.36f);
+        addLabel("Song", {left, top - 170.f});
+        m_songTypeBtn = addButton(songTypeName(m_u.songType), menu_selector(EditLevelPopup::onSongType), {left + 92.f, top - 195.f}, 145.f);
+        m_songId = TextInput::create(95.f, "ID");
         m_songId->setCommonFilter(CommonFilter::Uint);
         m_songId->setString(m_u.songId > 0 ? std::to_string(m_u.songId) : "");
-        m_songId->setPosition({left + 270.f, top - 112.f});
+        m_songId->setPosition({right - 48.f, top - 195.f});
         m_mainLayer->addChild(m_songId);
 
-        addLabel("Difficulty face", {left, top - 142.f});
-        m_diffBtn = addButton(cml::kDiffNames[m_u.diff], menu_selector(EditLevelPopup::onDiff),
-                              {left + 80.f, top - 166.f});
-        addLabel("Stars", {left + 200.f, top - 142.f});
-        m_stars = TextInput::create(80.f, "stars");
+        addLabel("Difficulty", {left, top - 225.f});
+        m_diffBtn = addButton(cml::kDiffNames[m_u.diff], menu_selector(EditLevelPopup::onDiff), {left + 105.f, top - 250.f}, 145.f);
+        addLabel("Stars", {right - 105.f, top - 225.f});
+        m_stars = TextInput::create(65.f, "#");
         m_stars->setCommonFilter(CommonFilter::Uint);
         m_stars->setString(m_u.stars >= 0 ? std::to_string(m_u.stars) : "");
-        m_stars->setPosition({left + 250.f, top - 166.f});
+        m_stars->setPosition({right - 35.f, top - 250.f});
         m_mainLayer->addChild(m_stars);
 
-        float cx = size.width / 2.f;
-        addButton("Save", menu_selector(EditLevelPopup::onSave), {cx - 110.f, 30.f});
-        addButton("Reload files", menu_selector(EditLevelPopup::onReload), {cx, 30.f});
-        addButton("Reset", menu_selector(EditLevelPopup::onReset), {cx + 110.f, 30.f});
+        // File actions are separate from metadata edits.
+        addButton("Import .gdlvl", menu_selector(EditLevelPopup::onImport), {left + 48.f, 28.f}, 105.f);
+        addButton("Save", menu_selector(EditLevelPopup::onSave), {left + 155.f, 28.f}, 72.f);
+        addButton("Reload", menu_selector(EditLevelPopup::onReload), {left + 260.f, 28.f}, 90.f);
+        addButton("Reset", menu_selector(EditLevelPopup::onReset), {right - 25.f, 28.f}, 72.f);
         return true;
     }
 
@@ -108,9 +118,9 @@ protected:
         setBtnText(m_diffBtn, cml::kDiffNames[m_u.diff]);
     }
 
-    static int toInt(std::string const& s, int fallback) {
-        if (s.empty()) return fallback;
-        try { return std::stoi(s); } catch (...) { return fallback; }
+    static int toInt(std::string const& value, int fallback) {
+        if (value.empty()) return fallback;
+        try { return std::stoi(value); } catch (...) { return fallback; }
     }
 
     void readFields() {
@@ -118,13 +128,12 @@ protected:
         m_u.desc = m_desc->getString();
         m_u.songId = toInt(m_songId->getString(), 0);
         m_u.stars = toInt(m_stars->getString(), -1);
-        if (m_u.songType != 0 && m_u.songId <= 0 && m_u.songType == 2) m_u.songType = 0; // custom needs an ID
+        if (m_u.songType == 2 && m_u.songId <= 0) m_u.songType = 0;
     }
 
-    // Rebuild the level select screen on the same page so the new data is shown.
     void refreshScreen() {
         auto scene = LevelSelectLayer::scene(m_levelID - 1);
-        CCDirector::get()->replaceScene(CCTransitionFade::create(0.3f, scene));
+        CCDirector::get()->replaceScene(CCTransitionFade::create(0.25f, scene));
     }
 
     void onSave(CCObject*) {
@@ -137,15 +146,53 @@ protected:
     void onReload(CCObject*) {
         readFields();
         cml::saveUser(m_levelID, m_u);
-        cml::reloadFiles();   // picks up changed / new levels/<id>.gdlvl files
+        cml::reloadFiles();
         this->onClose(nullptr);
         refreshScreen();
     }
 
+    void onImport(CCObject*) {
+        geode::utils::file::FilePickOptions options;
+        options.filters.push_back({"Geometry Dash Level", {"gdlvl"}});
+        const int targetLevel = m_levelID;
+
+        geode::async::spawn(
+            geode::utils::file::pick(geode::utils::file::PickMode::OpenFile, std::move(options)),
+            [targetLevel](geode::utils::file::PickResult result) {
+                if (result.isErr()) {
+                    FLAlertLayer::create("Import failed", "Could not open the selected file.", "OK")->show();
+                    return;
+                }
+                auto selected = result.unwrap();
+                if (!selected) return;
+
+                auto path = selected->string();
+                auto extension = std::filesystem::path(path).extension().string();
+                std::transform(extension.begin(), extension.end(), extension.begin(), [](unsigned char c) {
+                    return static_cast<char>(std::tolower(c));
+                });
+                if (extension != ".gdlvl") {
+                    FLAlertLayer::create("Wrong file", "Please select a .gdlvl file.", "OK")->show();
+                    return;
+                }
+
+                if (!cml::importLevelFile(targetLevel, path)) {
+                    FLAlertLayer::create("Invalid level", "That file could not be imported. Make sure it contains valid Geometry Dash level data.", "OK")->show();
+                    return;
+                }
+
+                FLAlertLayer::create("Imported", fmt::format("The selected level was imported into main level {}.", targetLevel).c_str(), "OK")->show();
+                auto scene = LevelSelectLayer::scene(targetLevel - 1);
+                CCDirector::get()->replaceScene(CCTransitionFade::create(0.25f, scene));
+            }
+        );
+    }
+
     void onReset(CCObject*) {
         cml::clearUser(m_levelID);
-        FLAlertLayer::create("Reset", "Your edits for this level were cleared. Fields the game already changed return to normal after a restart.", "OK")->show();
+        FLAlertLayer::create("Reset", "Your metadata edits for this level were cleared.", "OK")->show();
         this->onClose(nullptr);
+        refreshScreen();
     }
 
 public:
@@ -162,6 +209,7 @@ public:
 
 class $modify(CMLLevelSelect, LevelSelectLayer) {
     bool init(int page) {
+        page = std::clamp(page, 0, cml::getMaxLevels() - 1);
         if (!LevelSelectLayer::init(page)) return false;
 
         auto menu = CCMenu::create();
@@ -169,13 +217,13 @@ class $modify(CMLLevelSelect, LevelSelectLayer) {
                                                  menu_selector(CMLLevelSelect::onCMLEdit));
         menu->addChild(btn);
         auto win = CCDirector::get()->getWinSize();
-        menu->setPosition({win.width - 60.f, 22.f});
+        menu->setPosition({win.width - 66.f, 24.f});
         this->addChild(menu, 100);
         return true;
     }
 
     void onCMLEdit(CCObject*) {
-        int id = m_scrollLayer->m_page + 1;   // page 0 = level 1
-        if (auto p = EditLevelPopup::create(id)) p->show();
+        int id = m_scrollLayer->m_page + 1;
+        if (auto popup = EditLevelPopup::create(id)) popup->show();
     }
 };

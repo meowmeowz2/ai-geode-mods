@@ -55,6 +55,8 @@ UserOverride getUser(int levelID);
 void saveUser(int levelID, UserOverride const& u);
 void clearUser(int levelID);
 void reloadFiles();          // re-scan the levels folder
+bool importLevelFile(int levelID, std::string const& sourcePath); // validate and copy a picked .gdlvl into levels/<id>.gdlvl
+int getMaxLevels();
 bool hasFile(int levelID);   // is there a levels/<id>.gdlvl override?
 
 } // namespace cml
