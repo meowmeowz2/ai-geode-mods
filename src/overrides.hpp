@@ -20,33 +20,27 @@ struct UserOverride {
 };
 
 inline constexpr const char* kDiffNames[] = {
-    "Default", "N/A", "Easy", "Normal", "Hard", "Harder", "Insane",
-    "Easy Demon", "Medium Demon", "Hard Demon", "Insane Demon", "Extreme Demon",
+    "Default", "Easy", "Normal", "Hard", "Harder", "Insane", "Demon",
 };
-inline constexpr int kDiffCount = 12;
+inline constexpr int kDiffCount = 7;
 
 struct DiffFields {
-    int ratings;        // m_ratings
-    int ratingsSum;     // m_ratingsSum
-    bool demon;         // m_demon
-    int demonDiff;      // m_demonDifficulty (3 easy, 4 medium, 0 hard, 5 insane, 6 extreme)
-    int difficultyEnum; // m_difficulty (0 N/A, 1 easy ... 5 insane, 6 demon)
+    int ratings;
+    int ratingsSum;
+    bool demon;
+    int demonDiff;
+    int difficultyEnum;
 };
 
-// Values GD uses for each face. Index matches kDiffNames (index 0 is not valid here).
+// Index 0 means keep the game's current difficulty.
 inline DiffFields diffFields(int idx) {
     switch (idx) {
-        case 1:  return {0, 0, false, 0, -1};    // N/A (GD uses -1 for unrated)
-        case 2:  return {10, 10, false, 0, 1};   // Easy
-        case 3:  return {10, 20, false, 0, 2};   // Normal
-        case 4:  return {10, 30, false, 0, 3};   // Hard
-        case 5:  return {10, 40, false, 0, 4};   // Harder
-        case 6:  return {10, 50, false, 0, 5};   // Insane
-        case 7:  return {10, 50, true, 3, 6};    // Easy Demon
-        case 8:  return {10, 50, true, 4, 6};    // Medium Demon
-        case 9:  return {10, 50, true, 0, 6};    // Hard Demon
-        case 10: return {10, 50, true, 5, 6};    // Insane Demon
-        case 11: return {10, 50, true, 6, 6};    // Extreme Demon
+        case 1: return {10, 10, false, 0, 1}; // Easy
+        case 2: return {10, 20, false, 0, 2}; // Normal
+        case 3: return {10, 30, false, 0, 3}; // Hard
+        case 4: return {10, 40, false, 0, 4}; // Harder
+        case 5: return {10, 50, false, 0, 5}; // Insane
+        case 6: return {10, 50, true, 0, 6};  // Demon (single generic choice)
         default: return {0, 0, false, 0, 0};
     }
 }
@@ -59,6 +53,7 @@ void reloadFiles();          // re-scan the levels folder
 std::vector<std::string> getLevelFiles(); // list .gdlvl files in the mod save directory
 bool importLevelFile(int levelID, std::string const& sourcePath); // validate and copy a picked .gdlvl into levels/<id>.gdlvl
 int getMaxLevels();
+std::string getLevelString(int levelID);
 bool hasFile(int levelID);   // is there a levels/<id>.gdlvl override?
 
 } // namespace cml
