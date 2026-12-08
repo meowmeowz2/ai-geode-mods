@@ -18,7 +18,6 @@ protected:
     int m_levelID = 1;
     cml::UserOverride m_u;
     TextInput* m_name = nullptr;
-    TextInput* m_desc = nullptr;
     TextInput* m_songId = nullptr;
     TextInput* m_stars = nullptr;
     CCMenu* m_menu = nullptr;
@@ -55,9 +54,9 @@ protected:
     }
 
     bool init(int levelID) {
-        if (!Popup::init(430.f, 380.f)) return false;
+        if (!Popup::init(430.f, 400.f)) return false;
         auto win = CCDirector::get()->getWinSize();
-        float responsiveScale = std::min({1.f, (win.width - 24.f) / 430.f, (win.height - 24.f) / 380.f});
+        float responsiveScale = std::min({1.f, (win.width - 24.f) / 430.f, (win.height - 24.f) / 400.f});
         setScale(std::max(0.65f, responsiveScale));
         m_levelID = levelID;
         m_u = cml::getUser(levelID);
@@ -80,36 +79,31 @@ protected:
         m_name->setPosition({left + 190.f, top - 52.f});
         m_mainLayer->addChild(m_name);
 
-        addLabel("Description", {left, top - 83.f});
-        m_desc = TextInput::create(365.f, "Description (stored only)");
-        m_desc->setString(m_u.desc);
-        m_desc->setPosition({size.width / 2.f, top - 108.f});
-        m_mainLayer->addChild(m_desc);
-
         // Audio and rating section
-        addLabel("AUDIO & RATING", {left, top - 143.f}, 0.36f);
-        addLabel("Song", {left, top - 170.f});
-        m_songTypeBtn = addButton(songTypeName(m_u.songType), menu_selector(EditLevelPopup::onSongType), {left + 92.f, top - 195.f}, 145.f);
+        addLabel("AUDIO & RATING", {left, top - 105.f}, 0.36f);
+        addLabel("Song", {left, top - 132.f});
+        m_songTypeBtn = addButton(songTypeName(m_u.songType), menu_selector(EditLevelPopup::onSongType), {left + 92.f, top - 157.f}, 145.f);
         m_songId = TextInput::create(95.f, "ID");
         m_songId->setCommonFilter(CommonFilter::Uint);
         m_songId->setString(m_u.songId > 0 ? std::to_string(m_u.songId) : "");
-        m_songId->setPosition({right - 48.f, top - 195.f});
+        m_songId->setPosition({right - 48.f, top - 157.f});
         m_mainLayer->addChild(m_songId);
 
-        addLabel("Difficulty", {left, top - 225.f});
-        m_diffBtn = addButton(cml::kDiffNames[m_u.diff], menu_selector(EditLevelPopup::onDiff), {left + 105.f, top - 250.f}, 145.f);
-        addLabel("Stars", {right - 105.f, top - 225.f});
+        addLabel("Difficulty", {left, top - 187.f});
+        m_diffBtn = addButton(cml::kDiffNames[m_u.diff], menu_selector(EditLevelPopup::onDiff), {left + 105.f, top - 212.f}, 145.f);
+        addLabel("Stars", {right - 105.f, top - 187.f});
         m_stars = TextInput::create(65.f, "#");
         m_stars->setCommonFilter(CommonFilter::Uint);
         m_stars->setString(m_u.stars >= 0 ? std::to_string(m_u.stars) : "");
-        m_stars->setPosition({right - 35.f, top - 250.f});
+        m_stars->setPosition({right - 35.f, top - 212.f});
         m_mainLayer->addChild(m_stars);
 
         // Choose from files already in the mod save directory; no device picker is used.
         m_levelFiles = cml::getLevelFiles();
-        m_fileBtn = addButton("No .gdlvl files found", menu_selector(EditLevelPopup::onNextFile), {left + 135.f, 48.f}, 200.f);
+        m_fileBtn = addButton("No .gdlvl files found", menu_selector(EditLevelPopup::onNextFile), {left + 135.f, 82.f}, 200.f);
         updateFileButton();
-        addButton("Open folder", menu_selector(EditLevelPopup::onOpenFolder), {right - 45.f, 48.f}, 90.f);
+        addButton("Open folder", menu_selector(EditLevelPopup::onOpenFolder), {right - 45.f, 82.f}, 90.f);
+        addButton("Remove level", menu_selector(EditLevelPopup::onRemoveLevel), {left + 135.f, 48.f}, 120.f);
         addButton("Import selected", menu_selector(EditLevelPopup::onImport), {left + 58.f, 18.f}, 105.f);
         addButton("Save", menu_selector(EditLevelPopup::onSave), {left + 165.f, 18.f}, 72.f);
         addButton("Reload", menu_selector(EditLevelPopup::onReload), {right - 88.f, 18.f}, 78.f);
@@ -134,7 +128,6 @@ protected:
 
     void readFields() {
         m_u.name = m_name->getString();
-        m_u.desc = m_desc->getString();
         m_u.songId = toInt(m_songId->getString(), 0);
         m_u.stars = toInt(m_stars->getString(), -1);
         if (m_u.songType == 2 && m_u.songId <= 0) m_u.songType = 0;
@@ -206,6 +199,16 @@ protected:
         FLAlertLayer::create("Imported", fmt::format("Imported {} into main level {}.", std::filesystem::path(path).filename().string(), m_levelID).c_str(), "OK")->show();
         auto scene = LevelSelectLayer::scene(m_levelID - 1);
         CCDirector::get()->replaceScene(CCTransitionFade::create(0.25f, scene));
+    }
+
+    void onRemoveLevel(CCObject*) {
+        if (!cml::removeLevelFile(m_levelID)) {
+            FLAlertLayer::create("No level file", fmt::format("No {}.gdlvl file was found to remove.", m_levelID).c_str(), "OK")->show();
+            return;
+        }
+        FLAlertLayer::create("Level removed", fmt::format("Removed {}.gdlvl. The built-in level will be used again.", m_levelID).c_str(), "OK")->show();
+        this->onClose(nullptr);
+        refreshScreen();
     }
 
     void onReset(CCObject*) {
