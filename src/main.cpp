@@ -91,6 +91,19 @@ void reloadFiles() {
     loadFiles();
 }
 
+bool removeLevelFile(int levelID) {
+    if (levelID < 1 || levelID > 999999) return false;
+    std::error_code ec;
+    auto path = std::filesystem::path(levelsDirString()) / (std::to_string(levelID) + ".gdlvl");
+    if (!std::filesystem::exists(path, ec) || ec) return false;
+    if (!std::filesystem::remove(path, ec) || ec) {
+        log::warn("Could not remove {}.gdlvl: {}", levelID, ec.message());
+        return false;
+    }
+    reloadFiles();
+    return true;
+}
+
 std::vector<std::string> getLevelFiles() {
     std::vector<std::string> files;
     std::error_code ec;
@@ -173,7 +186,6 @@ UserOverride getUser(int id) {
     auto m = Mod::get();
     UserOverride u;
     u.name     = m->getSavedValue<std::string>(key(id, "name"), "");
-    u.desc     = m->getSavedValue<std::string>(key(id, "desc"), "");
     u.songType = (int)m->getSavedValue<int64_t>(key(id, "songType"), 0);
     u.songId   = (int)m->getSavedValue<int64_t>(key(id, "songId"), 0);
     u.diff     = (int)m->getSavedValue<int64_t>(key(id, "diff"), 0);
@@ -191,7 +203,6 @@ UserOverride getUser(int id) {
 void saveUser(int id, UserOverride const& u) {
     auto m = Mod::get();
     m->setSavedValue<std::string>(key(id, "name"), u.name);
-    m->setSavedValue<std::string>(key(id, "desc"), u.desc);
     m->setSavedValue<int64_t>(key(id, "songType"), u.songType);
     m->setSavedValue<int64_t>(key(id, "songId"), u.songId);
     m->setSavedValue<int64_t>(key(id, "diff"), u.diff);
@@ -240,7 +251,6 @@ static void applyToLevel(GJGameLevel* level, int levelID) {
     auto u = getUser(levelID);
     if (u.empty()) return;
     if (!u.name.empty()) level->m_levelName = u.name;
-    if (!u.desc.empty()) level->m_levelDesc = u.desc;
     if (u.songType != 0) setSong(level, u.songType, u.songId);
     if (u.diff > 0) setDifficulty(level, u.diff);
     if (u.stars >= 0) level->m_stars = u.stars;
