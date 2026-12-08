@@ -232,16 +232,6 @@ class $modify(CMLLevelSelect, LevelSelectLayer) {
         page = std::clamp(page, 0, cml::getMaxLevels() - 1);
         if (!LevelSelectLayer::init(page)) return false;
 
-        // Remove the unused tail pages so navigation and page indicators really stop
-        // at the configured count, rather than merely clamping the initial page.
-        if (m_scrollLayer) {
-            const int maxLevels = cml::getMaxLevels();
-            while (m_scrollLayer->getTotalPages() > maxLevels) {
-                m_scrollLayer->removePageWithNumber(m_scrollLayer->getTotalPages() - 1);
-            }
-            m_scrollLayer->quickUpdate();
-        }
-
         auto menu = CCMenu::create();
         auto btn = CCMenuItemSpriteExtra::create(ButtonSprite::create("Edit level"), this,
                                                  menu_selector(CMLLevelSelect::onCMLEdit));
