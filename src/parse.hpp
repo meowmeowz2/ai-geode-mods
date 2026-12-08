@@ -38,10 +38,54 @@ inline std::string xmlUnescape(std::string s) {
     return s;
 }
 
+inline std::optional<std::string> stringKey(const std::string& xml, const std::string& key) {
+    const std::string legacy = "<k>" + key + "</k>";
+    const std::string plist = "<key>" + key + "</key>";
+    for (auto const& marker : {legacy, plist}) {
+        auto p = xml.find(marker);
+        if (p == std::string::npos) continue;
+        p += marker.size();
+        auto a = xml.find("<s>", p);
+        auto aEnd = xml.find("<string>", p);
+        bool longTag = aEnd != std::string::npos && (a == std::string::npos || aEnd < a);
+        if (longTag) {
+            a = aEnd + 8;
+            auto b = xml.find("</string>", a);
+            if (b != std::string::npos) return xml.substr(a, b - a);
+        } else if (a != std::string::npos) {
+            a += 3;
+            auto b = xml.find("</s>", a);
+            if (b != std::string::npos) return xml.substr(a, b - a);
+        }
+    }
+    return std::nullopt;
+}
+
 inline int intKey(const std::string& xml, const std::string& key) {
-    auto v = between(xml, "<k>" + key + "</k><i>", "</i>");
-    if (!v) return 0;
-    try { return std::stoi(*v); } catch (...) { return 0; }
+    const std::string legacy = "<k>" + key + "</k>";
+    const std::string plist = "<key>" + key + "</key>";
+    for (auto const& marker : {legacy, plist}) {
+        auto p = xml.find(marker);
+        if (p == std::string::npos) continue;
+        p += marker.size();
+        auto a = xml.find("<i>", p);
+        auto aEnd = xml.find("<integer>", p);
+        bool longTag = aEnd != std::string::npos && (a == std::string::npos || aEnd < a);
+        if (longTag) {
+            a = aEnd + 9;
+            auto b = xml.find("</integer>", a);
+            if (b != std::string::npos) {
+                try { return std::stoi(xml.substr(a, b - a)); } catch (...) {}
+            }
+        } else if (a != std::string::npos) {
+            a += 3;
+            auto b = xml.find("</i>", a);
+            if (b != std::string::npos) {
+                try { return std::stoi(xml.substr(a, b - a)); } catch (...) {}
+            }
+        }
+    }
+    return 0;
 }
 
 // `decoded` is the gunzip'd outer layer of a .gdlvl. If it is a plist, pull the fields out of it.
@@ -49,10 +93,10 @@ inline int intKey(const std::string& xml, const std::string& key) {
 inline std::optional<ParsedLevel> parseLevel(const std::string& original, const std::string& decoded) {
     ParsedLevel out;
     if (decoded.rfind("<?xml", 0) == 0 || decoded.find("<plist") != std::string::npos) {
-        auto k4 = between(decoded, "<k>k4</k><s>", "</s>");
+        auto k4 = stringKey(decoded, "k4");
         if (!k4 || k4->empty()) return std::nullopt;
         out.levelString = trim(*k4);
-        if (auto n = between(decoded, "<k>k2</k><s>", "</s>")) out.name = xmlUnescape(*n);
+        if (auto n = stringKey(decoded, "k2")) out.name = xmlUnescape(*n);
         out.audioTrack = intKey(decoded, "k8");
         out.songID = intKey(decoded, "k45");
         return out;
