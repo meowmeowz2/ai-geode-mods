@@ -1,11 +1,13 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/LevelTools.hpp>
+#include <Geode/modify/GameLevelManager.hpp>
 
 #include <filesystem>
 #include <fstream>
 #include <map>
 #include <sstream>
 
+#include "overrides.hpp"
 #include "parse.hpp"
 
 using namespace geode::prelude;
@@ -14,17 +16,18 @@ using namespace geode::prelude;
 // std::string paths + std::ifstream so it does not depend on Geode's own file/path
 // types (which changed in v6: gd::string removed, std::filesystem -> asp::fs).
 
-namespace {
+namespace cml {
 
-std::map<int, cml::ParsedLevel> g_overrides;
-bool g_loaded = false;
+static std::map<int, ParsedLevel> s_files;
+static std::map<int, UserOverride> s_user;
+static bool s_loaded = false;
 
-std::string levelsDirString() {
+static std::string levelsDirString() {
     auto saveDir = Mod::get()->getSaveDir();
     return (saveDir / "levels").string();
 }
 
-bool readFile(std::string const& path, std::string& out) {
+static bool readFile(std::string const& path, std::string& out) {
     std::ifstream in(std::filesystem::path(path), std::ios::binary);
     if (!in) return false;
     std::ostringstream ss;
@@ -33,9 +36,9 @@ bool readFile(std::string const& path, std::string& out) {
     return true;
 }
 
-void loadOverrides() {
-    if (g_loaded) return;
-    g_loaded = true;
+static void loadFiles() {
+    if (s_loaded) return;
+    s_loaded = true;
 
     const bool verbose = Mod::get()->getSettingValue<bool>("verbose-log");
     std::error_code ec;
@@ -51,7 +54,7 @@ void loadOverrides() {
         if (ext != ".gdlvl" && ext != ".txt") continue;
 
         auto name = path.filename().string();
-        auto id = cml::levelIdFromName(path.stem().string());
+        auto id = levelIdFromName(path.stem().string());
         if (!id) {
             if (verbose) log::warn("Skipping {}: file name must start with the level ID (e.g. 1.gdlvl)", name);
             continue;
@@ -62,45 +65,126 @@ void loadOverrides() {
             log::warn("Could not read {}", name);
             continue;
         }
-        std::string content = cml::trim(raw);
+        std::string content = trim(raw);
 
         // .gdlvl = base64url(gzip(plist)); ZipUtils handles both steps.
         std::string decoded = std::string(ZipUtils::decompressString(content, false, 0));
 
-        auto parsed = cml::parseLevel(content, decoded);
+        auto parsed = parseLevel(content, decoded);
         if (!parsed) {
             log::warn("Skipping {}: not a valid .gdlvl", name);
             continue;
         }
-        g_overrides[*id] = std::move(*parsed);
+        s_files[*id] = std::move(*parsed);
         if (verbose) log::info("Loaded override for level {} from {}", *id, name);
     }
-    log::info("Custom Main Levels: {} level(s) overridden", g_overrides.size());
+    log::info("Custom Main Levels: {} level file(s) loaded", s_files.size());
 }
 
-void applyOverride(GJGameLevel* level, int levelID) {
-    loadOverrides();
-    auto it = g_overrides.find(levelID);
-    if (it == g_overrides.end() || !level) return;
-    auto const& ov = it->second;
+void reloadFiles() {
+    s_loaded = false;
+    s_files.clear();
+    loadFiles();
+}
 
-    level->m_levelString = ov.levelString;
-    if (!ov.name.empty()) level->m_levelName = ov.name;
-    if (ov.songID > 0) {
-        level->m_songID = ov.songID;
+bool hasFile(int levelID) {
+    loadFiles();
+    return s_files.count(levelID) > 0;
+}
+
+// ---- user edits, persisted with Geode's saved values ----
+static std::string key(int id, char const* field) {
+    return "ovr-" + std::to_string(id) + "-" + field;
+}
+
+UserOverride getUser(int id) {
+    auto it = s_user.find(id);
+    if (it != s_user.end()) return it->second;
+    auto m = Mod::get();
+    UserOverride u;
+    u.name     = m->getSavedValue<std::string>(key(id, "name"), "");
+    u.desc     = m->getSavedValue<std::string>(key(id, "desc"), "");
+    u.songType = (int)m->getSavedValue<int64_t>(key(id, "songType"), 0);
+    u.songId   = (int)m->getSavedValue<int64_t>(key(id, "songId"), 0);
+    u.diff     = (int)m->getSavedValue<int64_t>(key(id, "diff"), 0);
+    u.stars    = (int)m->getSavedValue<int64_t>(key(id, "stars"), -1);
+    s_user[id] = u;
+    return u;
+}
+
+void saveUser(int id, UserOverride const& u) {
+    auto m = Mod::get();
+    m->setSavedValue<std::string>(key(id, "name"), u.name);
+    m->setSavedValue<std::string>(key(id, "desc"), u.desc);
+    m->setSavedValue<int64_t>(key(id, "songType"), u.songType);
+    m->setSavedValue<int64_t>(key(id, "songId"), u.songId);
+    m->setSavedValue<int64_t>(key(id, "diff"), u.diff);
+    m->setSavedValue<int64_t>(key(id, "stars"), u.stars);
+    s_user[id] = u;
+}
+
+void clearUser(int id) {
+    saveUser(id, UserOverride{});
+}
+
+static void setSong(GJGameLevel* level, int type, int id) {
+    if (type == 2 && id > 0) {            // custom
+        level->m_songID = id;
         level->m_audioTrack = 0;
-    } else {
+    } else {                              // official
         level->m_songID = 0;
-        level->m_audioTrack = ov.audioTrack;
+        level->m_audioTrack = id;
     }
 }
 
-} // namespace
+static void setDifficulty(GJGameLevel* level, int idx) {
+    auto f = diffFields(idx);
+    level->m_ratings = f.ratings;
+    level->m_ratingsSum = f.ratingsSum;
+    level->m_demon = f.demon;
+    level->m_demonDifficulty = f.demonDiff;
+    level->m_difficulty = static_cast<GJDifficulty>(f.difficultyEnum);
+}
+
+// Idempotent: safe to call every time a main level is handed out.
+// Priority: user edits > .gdlvl file contents > vanilla.
+static void applyToLevel(GJGameLevel* level, int levelID) {
+    if (!level) return;
+    loadFiles();
+
+    if (auto it = s_files.find(levelID); it != s_files.end()) {
+        auto const& f = it->second;
+        level->m_levelString = f.levelString;
+        if (!f.name.empty()) level->m_levelName = f.name;
+        if (f.songID > 0) setSong(level, 2, f.songID);
+        else setSong(level, 1, f.audioTrack);
+    }
+
+    auto u = getUser(levelID);
+    if (u.empty()) return;
+    if (!u.name.empty()) level->m_levelName = u.name;
+    if (!u.desc.empty()) level->m_levelDesc = u.desc;
+    if (u.songType != 0) setSong(level, u.songType, u.songId);
+    if (u.diff > 0) setDifficulty(level, u.diff);
+    if (u.stars >= 0) level->m_stars = u.stars;
+}
+
+} // namespace cml
 
 class $modify(CMLLevelTools, LevelTools) {
     static GJGameLevel* getLevel(int levelID, bool loadFromSaved) {
         auto level = LevelTools::getLevel(levelID, loadFromSaved);
-        applyOverride(level, levelID);
+        cml::applyToLevel(level, levelID);
+        return level;
+    }
+};
+
+// Main levels are cached by the level manager, so also patch what it hands out.
+// This is what makes edits made in the in-game editor show up without a restart.
+class $modify(CMLLevelManager, GameLevelManager) {
+    GJGameLevel* getMainLevel(int levelID, bool loadFromSaved) {
+        auto level = GameLevelManager::getMainLevel(levelID, loadFromSaved);
+        cml::applyToLevel(level, levelID);
         return level;
     }
 };
