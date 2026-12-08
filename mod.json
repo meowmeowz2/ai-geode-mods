@@ -1,0 +1,22 @@
+{
+	"geode": "6.1.0",
+	"gd": {
+		"win": "2.2091",
+		"android": "2.2091",
+		"mac": "2.2091",
+		"ios": "2.2091"
+	},
+	"id": "user.custom-main-levels",
+	"name": "Custom Main Levels",
+	"version": "v1.0.0",
+	"developer": "user",
+	"description": "Replaces the built-in main levels (Stereo Madness, Back on Track, ...) with your own .gdlvl files, including their names and songs.",
+	"settings": {
+		"verbose-log": {
+			"type": "bool",
+			"name": "Verbose logging",
+			"description": "Log which levels were loaded or skipped at startup.",
+			"default": true
+		}
+	}
+}
