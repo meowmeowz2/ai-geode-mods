@@ -7,6 +7,8 @@
 #include <map>
 #include <sstream>
 #include <algorithm>
+#include <cctype>
+#include <vector>
 
 #include "overrides.hpp"
 #include "parse.hpp"
@@ -86,6 +88,26 @@ void reloadFiles() {
     s_loaded = false;
     s_files.clear();
     loadFiles();
+}
+
+std::vector<std::string> getLevelFiles() {
+    std::vector<std::string> files;
+    std::error_code ec;
+    std::filesystem::path dir(levelsDirString());
+    std::filesystem::create_directories(dir, ec);
+    if (ec) return files;
+
+    for (auto const& entry : std::filesystem::directory_iterator(dir, ec)) {
+        if (ec) break;
+        if (!entry.is_regular_file()) continue;
+        auto ext = entry.path().extension().string();
+        std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) {
+            return static_cast<char>(std::tolower(c));
+        });
+        if (ext == ".gdlvl") files.push_back(entry.path().string());
+    }
+    std::sort(files.begin(), files.end());
+    return files;
 }
 
 bool importLevelFile(int levelID, std::string const& sourcePath) {
