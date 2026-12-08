@@ -9,7 +9,7 @@
 	"id": "user.custom-main-levels",
 	"name": "Custom Main Levels",
 	"version": "v1.0.0",
-	"developer": "user",
+	"developer": "claude",
 	"description": "Replaces the built-in main levels (Stereo Madness, Back on Track, ...) with your own .gdlvl files, including their names and songs.",
 	"settings": {
 		"verbose-log": {
