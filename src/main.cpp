@@ -129,7 +129,13 @@ namespace {
                 return;
             }
 
-            auto destination = folder / source.filename();
+            auto sourceFilename = source.filename();
+            if (!sourceFilename) {
+                FLAlertLayer::create("Emote Maker", "Could not determine the selected image's filename.", "OK")->show();
+                return;
+            }
+
+            auto destination = folder / *sourceFilename;
             auto written = file::writeBinary(destination, bytes.unwrap());
             if (written.isErr()) {
                 FLAlertLayer::create("Emote Maker", "Could not copy the image into the mod's save folder.", "OK")->show();
