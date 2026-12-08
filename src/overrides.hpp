@@ -8,14 +8,13 @@ namespace cml {
 // Per-level edits made by the user in the in-game editor. Empty / zero / -1 means "not overridden".
 struct UserOverride {
     std::string name;
-    std::string desc;
     int songType = 0;   // 0 = keep (file / vanilla), 1 = official track, 2 = custom song ID
     int songId = 0;
     int diff = 0;       // index into kDiffNames, 0 = keep
     int stars = -1;     // -1 = keep
 
     bool empty() const {
-        return name.empty() && desc.empty() && songType == 0 && diff == 0 && stars < 0;
+        return name.empty() && songType == 0 && diff == 0 && stars < 0;
     }
 };
 
@@ -55,5 +54,6 @@ bool importLevelFile(int levelID, std::string const& sourcePath); // validate an
 int getMaxLevels();
 std::string getLevelString(int levelID);
 bool hasFile(int levelID);   // is there a levels/<id>.gdlvl override?
+bool removeLevelFile(int levelID); // delete levels/<id>.gdlvl and reload overrides
 
 } // namespace cml
