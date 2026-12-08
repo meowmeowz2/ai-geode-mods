@@ -156,7 +156,10 @@ namespace {
             if (group) registerFolderContents(*group);
         }
 
-        registerFolderContents(*defaultGroup);
+        // Creating more groups can reallocate g_groups, so reacquire this pointer.
+        if (auto* loadedDefault = findGroup("default")) {
+            registerFolderContents(*loadedDefault);
+        }
     }
 
     void deletePngsInFolder(asp::fs::Path const& folder) {
@@ -246,7 +249,31 @@ protected:
             if (i) groups += ", ";
             groups += g_groups[i].name;
         }
-        m_emoteLabel->setString(groups.c_str());
+        std::string emotes = "Emotes: ";
+        auto files = file::readDirectory(group->folder);
+        bool firstEmote = true;
+        if (files.isOk()) {
+            for (auto const& path : files.unwrap()) {
+                if (!isPng(path)) continue;
+                if (!firstEmote) emotes += ", ";
+                emotes += makeEmoteName(getFilename(path));
+                firstEmote = false;
+            }
+        }
+        if (group->name == "default") {
+            auto rootFiles = file::readDirectory(getRootFolder());
+            if (rootFiles.isOk()) {
+                for (auto const& path : rootFiles.unwrap()) {
+                    if (!isPng(path)) continue;
+                    if (!firstEmote) emotes += ", ";
+                    emotes += makeEmoteName(getFilename(path));
+                    firstEmote = false;
+                }
+            }
+        }
+        if (firstEmote) emotes += "(none yet)";
+        if (emotes.size() > 150) emotes = emotes.substr(0, 147) + "...";
+        m_emoteLabel->setString(fmt::format("{} | {}", groups, emotes).c_str());
 
 #ifdef GEODE_IS_ANDROID
         m_helpLabel->setString(fmt::format("Place PNGs in:\n{}", group->folder.string()).c_str());
@@ -376,6 +403,7 @@ protected:
         if (group->name == "default") removeMatching(getRootFolder());
 
         m_emoteInput->setString("");
+        this->refreshInfo();
         Notification::create(
             removed ? fmt::format("Deleted '{}'. Restart to fully clear it.", name) : fmt::format("Disabled '{}'. Its PNG file was not found.", name),
             NotificationIcon::Success
@@ -390,15 +418,17 @@ protected:
             return;
         }
 
+        auto groupName = group->name;
+        auto groupFolder = group->folder;
         group->container->SetEnabled(false);
-        deletePngsInFolder(group->folder);
+        deletePngsInFolder(groupFolder);
 
         std::error_code ec;
-        std::filesystem::remove_all(group->folder.string(), ec);
+        std::filesystem::remove_all(groupFolder.string(), ec);
 
         g_groups.erase(
             std::remove_if(g_groups.begin(), g_groups.end(), [&](EmoteGroup const& item) {
-                return item.name == group->name;
+                return item.name == groupName;
             }),
             g_groups.end()
         );
