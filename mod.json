@@ -1,30 +1,30 @@
 {
-	"geode": "6.1.0",
-	"gd": {
-		"win": "2.2091",
-		"android": "2.2091",
-		"mac": "2.2091",
-		"ios": "2.2091"
-	},
-	"id": "user.custom-main-levels",
-	"name": "Custom Main Levels",
-	"version": "v1.2.2",
-	"developer": "user",
-	"description": "Import .gdlvl files directly, replace main-level contents, edit metadata, and choose how many main levels are shown.",
-	"settings": {
-		"verbose-log": {
-			"type": "bool",
-			"name": "Verbose logging",
-			"description": "Write extra details to the Geode log.",
-			"default": true
-		},
-		"max-levels": {
-			"type": "int",
-			"name": "Main levels shown",
-			"description": "Maximum number of built-in main-level pages to show (1-22).",
-			"default": 22,
-			"min": 1,
-			"max": 22
-		}
-	}
+  "geode": "6.1.0",
+  "gd": {
+    "win": "2.2091",
+    "android": "2.2091",
+    "mac": "2.2091",
+    "ios": "2.2091"
+  },
+  "id": "ai.example-mod",
+  "name": "Example Mod",
+  "version": "v1.0.0",
+  "developer": "ai",
+  "description": "A simple starting point for a Geode mod.",
+  "settings": {
+    "enabled": {
+      "type": "bool",
+      "name": "Enable example feature",
+      "description": "Turns the example feature on or off.",
+      "default": true
+    },
+    "example-value": {
+      "type": "int",
+      "name": "Example value",
+      "description": "A sample integer setting.",
+      "default": 10,
+      "min": 0,
+      "max": 100
+    }
+  }
 }
