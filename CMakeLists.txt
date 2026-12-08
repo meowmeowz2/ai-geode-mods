@@ -2,8 +2,6 @@ cmake_minimum_required(VERSION 3.21)
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-# Only set Apple architectures for Apple toolchains. Android ABI selection is
-# supplied by Geode's Android64 toolchain (arm64-v8a).
 if (APPLE)
     if (IOS)
         set(CMAKE_OSX_ARCHITECTURES "arm64")
@@ -11,9 +9,10 @@ if (APPLE)
         set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64")
     endif()
 endif()
+
 set(CMAKE_CXX_VISIBILITY_PRESET hidden)
 
-project(CustomMainLevels VERSION 1.1.0)
+project(ExampleMod VERSION 1.0.0)
 
 file(GLOB SOURCES src/*.cpp)
 add_library(${PROJECT_NAME} SHARED ${SOURCES})
