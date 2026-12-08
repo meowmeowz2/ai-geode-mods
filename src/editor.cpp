@@ -2,6 +2,7 @@
 #include <Geode/modify/LevelSelectLayer.hpp>
 #include <Geode/ui/Popup.hpp>
 #include <Geode/ui/TextInput.hpp>
+#include <Geode/utils/file.hpp>
 
 #include "overrides.hpp"
 
@@ -106,8 +107,9 @@ protected:
 
         // Choose from files already in the mod save directory; no device picker is used.
         m_levelFiles = cml::getLevelFiles();
-        m_fileBtn = addButton("No .gdlvl files found", menu_selector(EditLevelPopup::onNextFile), {size.width / 2.f, 48.f}, 230.f);
+        m_fileBtn = addButton("No .gdlvl files found", menu_selector(EditLevelPopup::onNextFile), {left + 135.f, 48.f}, 200.f);
         updateFileButton();
+        addButton("Open folder", menu_selector(EditLevelPopup::onOpenFolder), {right - 45.f, 48.f}, 90.f);
         addButton("Import selected", menu_selector(EditLevelPopup::onImport), {left + 58.f, 18.f}, 105.f);
         addButton("Save", menu_selector(EditLevelPopup::onSave), {left + 165.f, 18.f}, 72.f);
         addButton("Reload", menu_selector(EditLevelPopup::onReload), {right - 88.f, 18.f}, 78.f);
@@ -178,6 +180,19 @@ protected:
         updateFileButton();
     }
 
+    void onOpenFolder(CCObject*) {
+        auto folder = Mod::get()->getSaveDir() / "levels";
+        std::error_code ec;
+        std::filesystem::create_directories(std::filesystem::path(folder.string()), ec);
+        if (ec || !geode::utils::file::openFolder(folder)) {
+            FLAlertLayer::create(
+                "Open folder",
+                fmt::format("Couldn't open the levels folder. Its location is:\\n{}", folder.string()).c_str(),
+                "OK"
+            )->show();
+        }
+    }
+
     void onImport(CCObject*) {
         if (m_levelFiles.empty()) {
             FLAlertLayer::create("No level files", "Put .gdlvl files in the mod's levels folder, then press Reload.", "OK")->show();
@@ -216,6 +231,16 @@ class $modify(CMLLevelSelect, LevelSelectLayer) {
     bool init(int page) {
         page = std::clamp(page, 0, cml::getMaxLevels() - 1);
         if (!LevelSelectLayer::init(page)) return false;
+
+        // Remove the unused tail pages so navigation and page indicators really stop
+        // at the configured count, rather than merely clamping the initial page.
+        if (m_scrollLayer) {
+            const int maxLevels = cml::getMaxLevels();
+            while (m_scrollLayer->getTotalPages() > maxLevels) {
+                m_scrollLayer->removePageWithNumber(m_scrollLayer->getTotalPages() - 1);
+            }
+            m_scrollLayer->quickUpdate();
+        }
 
         auto menu = CCMenu::create();
         auto btn = CCMenuItemSpriteExtra::create(ButtonSprite::create("Edit level"), this,
