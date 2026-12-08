@@ -1,7 +1,6 @@
 # Custom Main Levels (Geode mod)
 
-Replaces the built-in main levels with your own `.gdlvl` files, and lets you edit each level's name,
-description, song, difficulty face and stars **in-game**. Targets Geode 6.1.0 / Geometry Dash 2.2091,
+Replaces the built-in main levels with your own `.gdlvl` files, and lets you edit each level's name, song, difficulty face and stars **in-game**. Targets Geode 6.1.0 / Geometry Dash 2.2091,
 including Android64 (arm64-v8a).
 
 ## Editing in-game
@@ -10,7 +9,6 @@ Open the main levels screen and press **Edit level** (bottom right). It edits th
 | Field | Notes |
 |---|---|
 | Name | Empty keeps the current name. |
-| Description | Stored on the level. The game has no screen that shows a main level's description, so it is only visible in this editor. |
 | Song | Tap to cycle Keep / Official / Custom ID, then type the track number or song ID. |
 | Difficulty face | Tap to cycle: Default, Easy, Normal, Hard, Harder, Insane, Demon. |
 | Stars | Number shown on the level. |
@@ -18,6 +16,7 @@ Open the main levels screen and press **Edit level** (bottom right). It edits th
 - **Save** applies the change and reloads the screen on the same page. Edits are saved and survive restarts.
 - **Select file** cycles through `.gdlvl` files in the mod's `levels/` folder. **Open folder** opens that folder in the system file browser where supported. **Import selected** validates the chosen file and replaces the playable contents of the level currently open. No Android/device file picker is used.
 - **Reload** re-reads the `levels` folder (see below) so you can swap a level without restarting.
+- **Remove level** deletes the current level's matching `<id>.gdlvl` file (for example, `1.gdlvl`) and restores the built-in level contents. It does not delete other level files.
 - **Reset** clears your metadata edits for that level.
 
 The **Main levels shown** setting in the mod's Geode settings limits the carousel to 1-22 built-in main levels. Pages above that number are removed from the carousel, including its navigation and page indicators. Geometry Dash itself has 22 built-in main-level pages; this setting can shorten that list, not extend the game's carousel beyond 22.
