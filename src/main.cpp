@@ -583,7 +583,7 @@ namespace {
     }
 }
 
-$on_mod(Loaded) {
+$on_game(Loaded) {
     loadSavedEmotes();
 }
 
