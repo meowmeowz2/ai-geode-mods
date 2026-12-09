@@ -261,7 +261,7 @@ protected:
 
         auto listTitle = CCLabelBMFont::create("YOUR EMOTES", "goldFont.fnt");
         listTitle->setScale(0.48f);
-        listTitle->setPosition({ centerX, size.height - 137.f });
+        listTitle->setPosition({ centerX, size.height - 170.f });
         m_mainLayer->addChild(listTitle);
 
         m_listMenu = CCMenu::create();
@@ -305,7 +305,7 @@ protected:
             auto column = slot % 4;
             auto row = slot / 4;
             auto x = 65.f + column * 87.f;
-            auto y = size.height - 166.f - row * 31.f;
+            auto y = size.height - 196.f - row * 31.f;
 
             asp::fs::Path imagePath;
             CCMenuItem* item = nullptr;
