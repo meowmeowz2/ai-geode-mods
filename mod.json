@@ -8,7 +8,7 @@
   },
   "id": "ai.custom-emote-maker",
   "name": "Custom Emote Maker",
-  "version": "v1.0.0",
+  "version": "v1.0.7",
   "developer": "meowmeowz2",
   "description": "Import PNG images and register them as custom Geometry Dash emotes.",
   "dependencies": {
