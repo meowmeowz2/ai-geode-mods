@@ -42,14 +42,6 @@ jobs:
       - uses: geode-sdk/build-geode-mod/combine@main
         id: build
 
-      - name: Upload build output
-        uses: actions/upload-artifact@v4
-        with:
-          name: custom-emote-maker-build-output
-          path: ${{ steps.build.outputs.build-output }}/
-          if-no-files-found: error
-          retention-days: 14
-
       - name: Publish .geode file
         if: github.ref == 'refs/heads/custom-emote-maker'
         uses: softprops/action-gh-release@v2
