@@ -231,35 +231,37 @@ protected:
     void buildUI() {
         this->setTitle("Custom Emote Manager");
         auto size = m_mainLayer->getContentSize();
+        auto centerX = size.width / 2.f;
 
         auto groupTitle = CCLabelBMFont::create("GROUPS", "goldFont.fnt");
-        groupTitle->setScale(0.55f);
-        groupTitle->setPosition({ size.width / 2.f, size.height - 34.f });
+        groupTitle->setScale(0.48f);
+        groupTitle->setPosition({ centerX, size.height - 32.f });
         m_mainLayer->addChild(groupTitle);
 
         m_groupLabel = CCLabelBMFont::create("", "bigFont.fnt");
-        m_groupLabel->setScale(0.58f);
-        m_groupLabel->setPosition({ size.width / 2.f, size.height - 58.f });
+        m_groupLabel->setScale(0.52f);
+        m_groupLabel->setPosition({ centerX, size.height - 58.f });
         m_mainLayer->addChild(m_groupLabel);
 
-        m_groupInput = TextInput::create(150.f, "Group name", "bigFont.fnt");
+        // Group controls are split into two tidy columns.
+        m_groupInput = TextInput::create(145.f, "Group name", "bigFont.fnt");
         m_groupInput->setMaxCharCount(32);
-        m_groupInput->setPosition({ 100.f, size.height - 88.f });
+        m_groupInput->setPosition({ 100.f, size.height - 91.f });
         m_mainLayer->addChild(m_groupInput);
 
-        m_emoteInput = TextInput::create(150.f, "Select an emote below", "bigFont.fnt");
+        m_emoteInput = TextInput::create(145.f, "Select an emote", "bigFont.fnt");
         m_emoteInput->setMaxCharCount(48);
-        m_emoteInput->setPosition({ 105.f, 49.f });
+        m_emoteInput->setPosition({ 100.f, 39.f });
         m_mainLayer->addChild(m_emoteInput);
 
-        m_newNameInput = TextInput::create(150.f, "New emote name", "bigFont.fnt");
+        m_newNameInput = TextInput::create(145.f, "New emote name", "bigFont.fnt");
         m_newNameInput->setMaxCharCount(48);
-        m_newNameInput->setPosition({ 285.f, 49.f });
+        m_newNameInput->setPosition({ 290.f, 39.f });
         m_mainLayer->addChild(m_newNameInput);
 
-        auto listTitle = CCLabelBMFont::create("YOUR EMOTES  -  select one", "goldFont.fnt");
-        listTitle->setScale(0.52f);
-        listTitle->setPosition({ size.width / 2.f, size.height - 150.f });
+        auto listTitle = CCLabelBMFont::create("YOUR EMOTES", "goldFont.fnt");
+        listTitle->setScale(0.48f);
+        listTitle->setPosition({ centerX, size.height - 137.f });
         m_mainLayer->addChild(listTitle);
 
         m_listMenu = CCMenu::create();
@@ -267,26 +269,28 @@ protected:
         m_mainLayer->addChild(m_listMenu, 5);
 
         m_statusLabel = CCLabelBMFont::create("", "chatFont.fnt");
-        m_statusLabel->setScale(0.42f);
-        m_statusLabel->setPosition({ size.width / 2.f, 91.f });
+        m_statusLabel->setScale(0.38f);
+        m_statusLabel->setPosition({ centerX, 62.f });
         m_mainLayer->addChild(m_statusLabel);
 
-        makeButton("Next Group", menu_selector(EmoteEditorPopup::onNextGroup), { 305.f, size.height - 58.f }, 0.40f);
-        makeButton("Create / Switch", menu_selector(EmoteEditorPopup::onUseGroup), { 105.f, size.height - 108.f }, 0.40f);
-        makeButton("Import PNGs", menu_selector(EmoteEditorPopup::onImport), { 280.f, size.height - 108.f }, 0.40f);
-        makeButton("<", menu_selector(EmoteEditorPopup::onPrevPage), { 125.f, 72.f }, 0.40f);
-        makeButton(">", menu_selector(EmoteEditorPopup::onNextPage), { 265.f, 72.f }, 0.40f);
-        makeButton("Move", menu_selector(EmoteEditorPopup::onMoveEmote), { 195.f, 20.f }, 0.38f);
-        makeButton("Rename", menu_selector(EmoteEditorPopup::onRenameEmote), { 285.f, 20.f }, 0.38f);
-        makeButton("Remove", menu_selector(EmoteEditorPopup::onDeleteEmote), { 105.f, 20.f }, 0.38f);
-        makeButton("Delete Group", menu_selector(EmoteEditorPopup::onDeleteGroup), { 285.f, size.height - 88.f }, 0.38f);
+        makeButton("Create / Switch", menu_selector(EmoteEditorPopup::onUseGroup), { 100.f, size.height - 119.f }, 0.34f);
+        makeButton("Next Group", menu_selector(EmoteEditorPopup::onNextGroup), { 290.f, size.height - 91.f }, 0.34f);
+        makeButton("Import PNGs", menu_selector(EmoteEditorPopup::onImport), { 290.f, size.height - 119.f }, 0.34f);
+        makeButton("Delete Group", menu_selector(EmoteEditorPopup::onDeleteGroup), { 290.f, size.height - 147.f }, 0.32f);
+
+        makeButton("<", menu_selector(EmoteEditorPopup::onPrevPage), { 95.f, 62.f }, 0.32f);
+        makeButton(">", menu_selector(EmoteEditorPopup::onNextPage), { 295.f, 62.f }, 0.32f);
+
+        makeButton("Remove", menu_selector(EmoteEditorPopup::onDeleteEmote), { 75.f, 12.f }, 0.32f);
+        makeButton("Move", menu_selector(EmoteEditorPopup::onMoveEmote), { 195.f, 12.f }, 0.32f);
+        makeButton("Rename", menu_selector(EmoteEditorPopup::onRenameEmote), { 315.f, 12.f }, 0.32f);
 
         this->refreshInfo();
     }
-
     void refreshInfo() {
         auto* group = findGroup(g_selectedGroup);
         if (!group) return;
+
         m_groupLabel->setString(fmt::format("[ {} ]", group->name).c_str());
         m_visibleEmotes = getEmotes(*group);
         int pageCount = std::max(1, static_cast<int>((m_visibleEmotes.size() + EMOTE_PAGE_SIZE - 1) / EMOTE_PAGE_SIZE));
@@ -297,10 +301,11 @@ protected:
         int first = m_page * EMOTE_PAGE_SIZE;
         int last = std::min(first + EMOTE_PAGE_SIZE, static_cast<int>(m_visibleEmotes.size()));
         for (int i = first; i < last; ++i) {
-            auto column = (i - first) % 4;
-            auto row = (i - first) / 4;
-            auto x = 62.f + column * 88.f;
-            auto y = size.height - 176.f - row * 34.f;
+            auto slot = i - first;
+            auto column = slot % 4;
+            auto row = slot / 4;
+            auto x = 65.f + column * 87.f;
+            auto y = size.height - 166.f - row * 31.f;
 
             asp::fs::Path imagePath;
             CCMenuItem* item = nullptr;
@@ -308,8 +313,8 @@ protected:
                 auto sprite = CCSprite::create(imagePath.string().c_str());
                 if (sprite) {
                     auto imageSize = sprite->getContentSize();
-                    auto scale = std::min(29.f / std::max(1.f, imageSize.width),
-                                          29.f / std::max(1.f, imageSize.height));
+                    auto scale = std::min(34.f / std::max(1.f, imageSize.width),
+                                          34.f / std::max(1.f, imageSize.height));
                     sprite->setScale(scale);
                     item = CCMenuItemSpriteExtra::create(
                         sprite, this, menu_selector(EmoteEditorPopup::onSelectEmote)
@@ -319,7 +324,7 @@ protected:
 
             if (!item) {
                 auto label = CCLabelBMFont::create(m_visibleEmotes[i].c_str(), "bigFont.fnt");
-                label->setScale(0.38f);
+                label->setScale(0.34f);
                 item = CCMenuItemLabel::create(
                     label, this, menu_selector(EmoteEditorPopup::onSelectEmote)
                 );
@@ -332,7 +337,6 @@ protected:
 
         m_statusLabel->setString(fmt::format("{} emote(s)  |  Page {}/{}", m_visibleEmotes.size(), m_page + 1, pageCount).c_str());
     }
-
     void onSelectEmote(CCObject* sender) {
         auto index = sender->getTag();
         if (index < 0 || index >= static_cast<int>(m_visibleEmotes.size())) return;
