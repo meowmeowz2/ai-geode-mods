@@ -1,33 +1,95 @@
-# Geode Mod Template
+# Custom Emote Maker
 
-A small starting point for a Geometry Dash mod using Geode 6.1.0 and Geometry Dash 2.2091.
+A Geometry Dash mod that lets you import your own PNG images and register them as custom emotes through the [Custom Emotes API](https://geode-sdk.org/mods/kx_.custom-emotes-api).
 
-## Getting started
+Built for **Geode 6.1.0** and **Geometry Dash 2.2091**.
 
-1. Rename the project in `CMakeLists.txt`.
-2. Change the mod ID, name, version, and description in `mod.json`.
-3. Replace the example settings with the configuration your mod needs.
-4. Add your mod code under `src/`.
+## Features
 
-## Configuration
+- Import one or multiple PNG images as custom emotes.
+- Browse your emotes in an image-thumbnail grid.
+- Organize emotes into named groups.
+- Create groups and switch between them.
+- Move emotes between groups.
+- Rename emotes.
+- Remove individual emotes or delete entire groups.
+- Keeps saved emote images between game sessions.
 
-Geode settings are declared in `mod.json`. This template includes:
-- `enabled`: a boolean setting.
-- `example-value`: an integer setting from 0 to 100.
+## Installation
 
-Read settings from C++ with `Mod::get()->getSettingValue<T>("setting-id")`.
+1. Install Geode for your Geometry Dash platform.
+2. Install the [Custom Emotes API](https://geode-sdk.org/mods/kx_.custom-emotes-api) dependency.
+3. Download the latest `.geode` package from the project's [GitHub Releases](https://github.com/meowmeowz2/ai-geode-mods/releases).
+4. Open the `.geode` file with Geometry Dash / Geode to install it.
 
-## Source layout
+The GitHub Actions workflow builds the supported platforms and publishes a combined `.geode` package as a prerelease on pushes to the `custom-emote-maker` branch.
 
-- `src/main.cpp`: mod entry point and example startup logging.
-- `src/config.hpp`: small helper for reading the example settings.
+## Using the mod
 
-## Building
+1. Launch Geometry Dash and open **Emote Maker** from the main menu.
+2. Choose a group, or enter a name and select **Create / Switch** to make or open one.
+3. Import PNG images.
+4. Select an emote thumbnail to use it with the management controls.
+5. Use **Rename**, **Remove**, or **Move** to manage the selected emote.
+6. Use **Next Group** to cycle through your groups. Use **Delete Group** to remove the current group.
 
-Requires the Geode SDK and Geode CLI. See the [Geode getting started guide](https://docs.geode-sdk.org/getting-started/).
+The built-in group is named `custom` and cannot be deleted.
+
+### Importing images
+
+**Windows / desktop:** Select **Import PNGs** and choose one or more PNG files in the file picker.
+
+**Android:** Select **Import PNGs** to display the save folder. Copy your PNG files into that folder using a file manager, then restart Geometry Dash so the images are loaded.
+
+Use PNG images for emotes. The mod normalizes filenames into emote names (for example, `My Emote.png` becomes `my_emote`).
+
+### Saved files
+
+Emote images are stored in the mod's save directory:
+
+```
+emotes/
+├── custom/
+│   └── my_emote.png
+├── group_name/
+│   └── another_emote.png
+└── legacy_emote.png
+```
+
+The root-level PNG location is retained for compatibility with images saved by older versions. The old `default` group folder is migrated into `custom` when possible.
+
+Some API changes, such as renaming or removing an emote, may require restarting Geometry Dash to fully refresh entries already registered in the emote picker.
+
+## Building from source
+
+Requirements:
+- Geode SDK 6.1.0
+- Geode CLI
+- A supported C++ build environment
+
+Clone the repository and build with Geode CLI:
 
 ```sh
 geode build
 ```
 
-The included GitHub Actions workflow builds the supported targets when you push to a branch.
+The project uses the `kx_.custom-emotes-api` dependency declared in `mod.json`.
+
+## Supported targets
+
+The GitHub Actions workflow currently builds:
+
+- Windows
+- macOS
+- Android 32-bit (ARMv7)
+- Android 64-bit (ARM64)
+
+Builds are combined into a Geode package and published as a prerelease on the `custom-emote-maker` branch.
+
+## Compatibility
+
+| Component | Version |
+|---|---|
+| Geode | 6.1.0 |
+| Geometry Dash | 2.2091 |
+| Custom Emotes API | 1.0.0 or newer |
