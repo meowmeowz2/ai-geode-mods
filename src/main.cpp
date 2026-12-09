@@ -185,7 +185,7 @@ protected:
     CCMenu* m_listMenu = nullptr;
     std::vector<std::string> m_visibleEmotes;
     int m_page = 0;
-    static constexpr int PAGE_SIZE = 8;
+    static constexpr int PAGE_SIZE = 6;
 
     std::vector<std::string> getEmotes(EmoteGroup const& group) {
         std::vector<std::string> names;
@@ -242,7 +242,7 @@ protected:
 
         auto listTitle = CCLabelBMFont::create("YOUR EMOTES  -  select one", "goldFont.fnt");
         listTitle->setScale(0.52f);
-        listTitle->setPosition({ size.width / 2.f, size.height - 112.f });
+        listTitle->setPosition({ size.width / 2.f, size.height - 137.f });
         m_mainLayer->addChild(listTitle);
 
         m_listMenu = CCMenu::create();
@@ -255,8 +255,8 @@ protected:
         m_mainLayer->addChild(m_statusLabel);
 
         makeButton("Next Group", menu_selector(EmoteEditorPopup::onNextGroup), { 345.f, size.height - 58.f }, 0.42f);
-        makeButton("Create / Switch", menu_selector(EmoteEditorPopup::onUseGroup), { 100.f, size.height - 116.f }, 0.42f);
-        makeButton("Import PNGs", menu_selector(EmoteEditorPopup::onImport), { 270.f, size.height - 116.f }, 0.42f);
+        makeButton("Create / Switch", menu_selector(EmoteEditorPopup::onUseGroup), { 100.f, size.height - 108.f }, 0.42f);
+        makeButton("Import PNGs", menu_selector(EmoteEditorPopup::onImport), { 270.f, size.height - 108.f }, 0.42f);
         makeButton("<", menu_selector(EmoteEditorPopup::onPrevPage), { 145.f, 22.f }, 0.45f);
         makeButton(">", menu_selector(EmoteEditorPopup::onNextPage), { 275.f, 22.f }, 0.45f);
         makeButton("Move to Group", menu_selector(EmoteEditorPopup::onMoveEmote), { 100.f, 22.f }, 0.42f);
@@ -284,7 +284,7 @@ protected:
             label->setScale(0.55f);
             auto item = CCMenuItemLabel::create(label, this, menu_selector(EmoteEditorPopup::onSelectEmote));
             item->setTag(i);
-            item->setPosition({ size.width / 2.f, size.height - 139.f - (i - first) * 19.f });
+            item->setPosition({ size.width / 2.f, size.height - 160.f - (i - first) * 17.f });
             m_listMenu->addChild(item);
         }
 
