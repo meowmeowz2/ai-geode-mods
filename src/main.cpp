@@ -468,8 +468,12 @@ protected:
             Notification::create("Select an emote and enter the destination group.", NotificationIcon::Error)->show();
             return;
         }
-        auto* targetGroup = createGroup(targetRaw);
-        if (!targetGroup || targetGroup->name == sourceGroup->name) return;
+        auto targetName = makeEmoteName(targetRaw);
+        createGroup(targetName);
+        // Creating a group can reallocate g_groups, so reacquire both pointers.
+        sourceGroup = findGroup(g_selectedGroup);
+        auto* targetGroup = findGroup(targetName);
+        if (!sourceGroup || !targetGroup || targetGroup->name == sourceGroup->name) return;
         if (targetGroup->container->DefByName(name).isOk()) {
             Notification::create("That group already contains an emote with this name.", NotificationIcon::Error)->show();
             return;
