@@ -22,7 +22,7 @@ namespace {
     };
 
     std::vector<EmoteGroup> g_groups;
-    std::string g_selectedGroup = "default";
+    std::string g_selectedGroup = "custom";
 
     std::string makeEmoteName(std::string name) {
         auto dot = name.find_last_of('.');
@@ -135,7 +135,7 @@ namespace {
             return;
         }
 
-        auto* defaultGroup = createGroup("default");
+        auto* defaultGroup = createGroup("custom");
         if (!defaultGroup) return;
 
         // Load files saved by older versions directly in /emotes.
@@ -151,14 +151,31 @@ namespace {
         for (std::filesystem::directory_iterator it(root.string(), ec), end; !ec && it != end; it.increment(ec)) {
             if (!it->is_directory(ec)) continue;
             auto folderName = it->path().filename().string();
-            if (folderName == "default") continue;
+            if (folderName == "custom" || folderName == "default") continue;
 
             auto* group = createGroup(folderName);
             if (group) registerFolderContents(*group);
         }
 
         // Creating more groups can reallocate g_groups, so reacquire this pointer.
-        if (auto* loadedDefault = findGroup("default")) {
+        // Migrate the old built-in "default" folder into the renamed "custom" group.
+        auto oldDefaultFolder = root / "default";
+        auto newCustomFolder = root / "custom";
+        auto oldDefaultFiles = file::readDirectory(oldDefaultFolder);
+        if (oldDefaultFiles.isOk()) {
+            for (auto const& oldPath : oldDefaultFiles.unwrap()) {
+                if (!isPng(oldPath)) continue;
+                auto filename = oldPath.filename();
+                if (!filename) continue;
+                auto newPath = newCustomFolder / *filename;
+                std::error_code migrateError;
+                if (!std::filesystem::exists(newPath.string(), migrateError)) {
+                    std::filesystem::rename(oldPath.string(), newPath.string(), migrateError);
+                }
+            }
+        }
+
+        if (auto* loadedDefault = findGroup("custom")) {
             registerFolderContents(*loadedDefault);
         }
     }
@@ -199,7 +216,7 @@ protected:
             }
         };
         collect(group.folder);
-        if (group.name == "default") collect(getRootFolder());
+        if (group.name == "custom") collect(getRootFolder());
         std::sort(names.begin(), names.end());
         return names;
     }
@@ -429,7 +446,7 @@ protected:
             }
             return false;
         };
-        return scan(group.folder) || (group.name == "default" && scan(getRootFolder()));
+        return scan(group.folder) || (group.name == "custom" && scan(getRootFolder()));
     }
 
     void onRenameEmote(CCObject*) {
@@ -530,7 +547,7 @@ protected:
 
     void onDeleteGroup(CCObject*) {
         auto* group = findGroup(g_selectedGroup);
-        if (!group || group->name == "default") {
+        if (!group || group->name == "custom") {
             Notification::create("The default group cannot be deleted.", NotificationIcon::Error)->show();
             return;
         }
@@ -542,7 +559,7 @@ protected:
         std::filesystem::remove_all(folder.string(), ec);
         g_groups.erase(std::remove_if(g_groups.begin(), g_groups.end(),
             [&](EmoteGroup const& item) { return item.name == groupName; }), g_groups.end());
-        g_selectedGroup = "default";
+        g_selectedGroup = "custom";
         m_page = 0;
         m_emoteInput->setString("");
         refreshInfo();
