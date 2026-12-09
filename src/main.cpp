@@ -185,7 +185,7 @@ protected:
     CCMenu* m_listMenu = nullptr;
     std::vector<std::string> m_visibleEmotes;
     int m_page = 0;
-    static constexpr int PAGE_SIZE = 6;
+    static constexpr int EMOTE_PAGE_SIZE = 6;
 
     std::vector<std::string> getEmotes(EmoteGroup const& group) {
         std::vector<std::string> names;
@@ -272,13 +272,13 @@ protected:
         if (!group) return;
         m_groupLabel->setString(fmt::format("[ {} ]", group->name).c_str());
         m_visibleEmotes = getEmotes(*group);
-        int pageCount = std::max(1, static_cast<int>((m_visibleEmotes.size() + PAGE_SIZE - 1) / PAGE_SIZE));
+        int pageCount = std::max(1, static_cast<int>((m_visibleEmotes.size() + EMOTE_PAGE_SIZE - 1) / EMOTE_PAGE_SIZE));
         m_page = std::clamp(m_page, 0, pageCount - 1);
         m_listMenu->removeAllChildrenWithCleanup(true);
 
         auto size = m_mainLayer->getContentSize();
-        int first = m_page * PAGE_SIZE;
-        int last = std::min(first + PAGE_SIZE, static_cast<int>(m_visibleEmotes.size()));
+        int first = m_page * EMOTE_PAGE_SIZE;
+        int last = std::min(first + EMOTE_PAGE_SIZE, static_cast<int>(m_visibleEmotes.size()));
         for (int i = first; i < last; ++i) {
             auto label = CCLabelBMFont::create(m_visibleEmotes[i].c_str(), "bigFont.fnt");
             label->setScale(0.55f);
@@ -300,7 +300,7 @@ protected:
     void onPrevPage(CCObject*) { if (m_page > 0) --m_page; refreshInfo(); }
     void onNextPage(CCObject*) {
         auto count = static_cast<int>(m_visibleEmotes.size());
-        int pages = std::max(1, (count + PAGE_SIZE - 1) / PAGE_SIZE);
+        int pages = std::max(1, (count + EMOTE_PAGE_SIZE - 1) / EMOTE_PAGE_SIZE);
         if (m_page + 1 < pages) ++m_page;
         refreshInfo();
     }
