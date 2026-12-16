@@ -7,7 +7,7 @@ namespace config {
         return geode::Mod::get()->getSettingValue<bool>("enabled");
     }
 
-    inline int64_t exampleValue() {
-        return geode::Mod::get()->getSettingValue<int64_t>("example-value");
+    inline bool debugLogging() {
+        return geode::Mod::get()->getSettingValue<bool>("debug-logging");
     }
 }
