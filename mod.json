@@ -6,25 +6,23 @@
     "mac": "2.2091",
     "ios": "2.2091"
   },
-  "id": "ai.example-mod",
-  "name": "Example Mod",
+  "id": "ai.gdps-utils",
+  "name": "GDPS Utils",
   "version": "v1.0.0",
   "developer": "ai",
-  "description": "A simple starting point for a Geode mod.",
+  "description": "In-game utilities for GDPS owners and administrators.",
   "settings": {
     "enabled": {
       "type": "bool",
-      "name": "Enable example feature",
-      "description": "Turns the example feature on or off.",
+      "name": "Enable GDPS Utils",
+      "description": "Enable or disable GDPS Utils.",
       "default": true
     },
-    "example-value": {
-      "type": "int",
-      "name": "Example value",
-      "description": "A sample integer setting.",
-      "default": 10,
-      "min": 0,
-      "max": 100
+    "debug-logging": {
+      "type": "bool",
+      "name": "Debug logging",
+      "description": "Print additional diagnostic messages to the Geode log.",
+      "default": false
     }
   }
 }
