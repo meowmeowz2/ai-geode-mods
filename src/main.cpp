@@ -5,9 +5,12 @@ using namespace geode::prelude;
 
 $on_mod(Loaded) {
     if (!config::isEnabled()) {
-        log::info("Example feature is disabled.");
+        log::info("GDPS Utils is disabled in settings.");
         return;
     }
 
-    log::info("Example mod loaded. Example value: {}", config::exampleValue());
+    log::info("GDPS Utils loaded.");
+    if (config::debugLogging()) {
+        log::debug("GDPS Utils debug logging is enabled.");
+    }
 }
