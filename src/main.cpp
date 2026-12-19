@@ -407,18 +407,7 @@ namespace {
                 row->addChild(difficultyIcon);
             }
 
-            auto tierLower = tier;
-            std::transform(tierLower.begin(), tierLower.end(), tierLower.begin(), [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
-            char const* tierFrame = nullptr;
-            if (tierLower.find("mythic") != std::string::npos) tierFrame = "GJ_mythicIcon_001.png";
-            else if (tierLower.find("legendary") != std::string::npos) tierFrame = "GJ_legendaryIcon_001.png";
-            else if (tierLower.find("epic") != std::string::npos) tierFrame = "GJ_epicIcon_001.png";
-            else if (tierLower.find("feature") != std::string::npos) tierFrame = "GJ_featuredIcon_001.png";
-            auto tierIcon = tierFrame ? makeIcon(tierFrame, .38f) : nullptr;
-            if (tierIcon) {
-                tierIcon->setPosition({48.f, 23.f});
-                row->addChild(tierIcon);
-            }
+            // Tier is shown as text below; avoid unavailable tier sprite frames.
 
             auto starIcon = makeIcon("GJ_starsIcon_001.png", .35f);
             if (starIcon) {
@@ -460,6 +449,14 @@ namespace {
             m_rows = CCNode::create();
             m_rows->setPosition({20.f, 0.f});
             m_mainLayer->addChild(m_rows);
+
+            auto dismissHint = CCLabelBMFont::create(
+                "To dismiss a send, use Sent Levels on the GDPS website.",
+                "chatFont.fnt"
+            );
+            dismissHint->setPosition({180.f, 17.f});
+            dismissHint->setScale(.42f);
+            m_mainLayer->addChild(dismissHint);
             return true;
         }
 
