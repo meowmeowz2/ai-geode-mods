@@ -193,8 +193,8 @@ class $modify(DoorLevelInfoLayer, LevelInfoLayer) {
 
         if (!config::isEnabled()) return true;
 
-        auto sprite = CircleButtonSprite::createWithSprite(
-            "GJ_starsIcon_001.png", 1.0f, CircleBaseColor::Pink, CircleBaseSize::Medium
+        auto sprite = CircleButtonSprite::createWithSpriteFrameName(
+            "GJ_starsIcon_001.png"_spr, 1.0f, CircleBaseColor::Pink, CircleBaseSize::Medium
         );
         sprite->getTopNode()->setScale(1.0f);
 
