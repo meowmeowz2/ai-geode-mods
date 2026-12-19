@@ -2,21 +2,80 @@
 #include <Geode/ui/Popup.hpp>
 #include <Geode/ui/TextInput.hpp>
 #include <Geode/ui/BasedButtonSprite.hpp>
+#include <Geode/utils/web.hpp>
 #include <Geode/modify/LevelInfoLayer.hpp>
 #include "config.hpp"
 
 using namespace geode::prelude;
 
 namespace {
+    std::string urlEncode(std::string const& value) {
+        static char const* hex = "0123456789ABCDEF";
+        std::string encoded;
+        for (unsigned char c : value) {
+            if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+                (c >= '0' && c <= '9') || c == '-' || c == '_' || c == '.' || c == '*') {
+                encoded += static_cast<char>(c);
+            } else if (c == ' ') {
+                encoded += '+';
+            } else {
+                encoded += '%';
+                encoded += hex[c >> 4];
+                encoded += hex[c & 15];
+            }
+        }
+        return encoded;
+    }
+
+    bool commandNeedsLevelID(std::string const& command) {
+        auto end = command.find(' ');
+        auto name = command.substr(0, end);
+        static std::vector<std::string> const commands = {
+            "!setdaily", "!setweekly", "!setevent", "!hype", "!unhype",
+            "!setstars", "!hide", "!show", "!send", "!crp", "!rate", "!unrate"
+        };
+        return std::find(commands.begin(), commands.end(), name) != commands.end();
+    }
+
     void postCommand(GJGameLevel* level, std::string const& command) {
-        if (!level) {
-            FLAlertLayer::create("Door GDPS Utils", "Couldn't find the level for this command.", "OK")->show();
+        auto account = GJAccountManager::sharedState();
+        if (!account || account->m_accountID <= 0 || account->m_GJP2.empty()) {
+            FLAlertLayer::create("GDPS Admin", "Log in to your GDPS account before sending commands.", "OK")->show();
             return;
         }
-        GameLevelManager::sharedState()->uploadLevelComment(
-            static_cast<int>(level->m_levelID), command, 0
-        );
-        FLAlertLayer::create("Door GDPS Utils", "Command sent as a level comment.", "OK")->show();
+
+        bool needsLevel = commandNeedsLevelID(command);
+        if (needsLevel && !level) {
+            FLAlertLayer::create("GDPS Admin", "This command requires a level ID.", "OK")->show();
+            return;
+        }
+
+        auto endpoint = Mod::get()->getSettingValue<std::string>("admin-endpoint");
+        if (endpoint.empty()) {
+            FLAlertLayer::create("GDPS Admin", "Configure the adminCommands.php endpoint in mod settings.", "OK")->show();
+            return;
+        }
+
+        std::string body = "accountID=" + urlEncode(std::to_string(account->m_accountID)) +
+            "&gjp2=" + urlEncode(account->m_GJP2) + "&command=" + urlEncode(command);
+        if (needsLevel) body += "&levelID=" + urlEncode(std::to_string(level->m_levelID));
+
+        auto request = web::WebRequest();
+        request.header("Content-Type", "application/x-www-form-urlencoded");
+        request.userAgent("GDPS-Utils/1.0");
+        request.bodyString(body);
+        request.timeout(std::chrono::seconds(20));
+
+        async::spawn(request.post(endpoint), [](web::WebResponse response) {
+            auto result = response.string().unwrapOr("");
+            if (response.ok() && result == "1") {
+                FLAlertLayer::create("GDPS Admin", "Command accepted by the server.", "OK")->show();
+            } else {
+                FLAlertLayer::create("GDPS Admin",
+                    "The server rejected the command or the request failed. Response: " +
+                    (result.empty() ? std::string("No response") : result), "OK")->show();
+            }
+        });
     }
 
     class RatePopup : public Popup {
