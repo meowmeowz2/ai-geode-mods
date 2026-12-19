@@ -573,7 +573,9 @@ namespace {
             event->setPosition({size.width / 2, size.height - 205.f});
             menu->addChild(event);
 
-            auto sent = makeButton("View Sent Levels", menu_selector(DoorUtilsPopup::onSent));\n            sent->setPosition({size.width / 2, size.height - 245.f});\n            menu->addChild(sent);
+            auto sent = makeButton("View Sent Levels", menu_selector(DoorUtilsPopup::onSent));
+            sent->setPosition({size.width / 2, size.height - 245.f});
+            menu->addChild(sent);
 
             return true;
         }
