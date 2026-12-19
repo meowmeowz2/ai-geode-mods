@@ -29,23 +29,18 @@ namespace {
         std::vector<std::string> m_tiers = {
             "Nofeature", "Feature", "Epic", "Legendary", "Mythic"
         };
-        std::vector<std::string> m_starOptions = {
-            "1 Star", "2 Stars", "3 Stars", "4 Stars", "5 Stars",
-            "6 Stars", "7 Stars", "8 Stars", "9 Stars", "10 Stars"
-        };
 
-        CCLabelBMFont* m_difficultyLabel = nullptr;
-        CCLabelBMFont* m_tierLabel = nullptr;
-        CCLabelBMFont* m_starsLabel = nullptr;
+        ButtonSprite* m_difficultySprite = nullptr;
+        ButtonSprite* m_tierSprite = nullptr;
+        ButtonSprite* m_starsSprite = nullptr;
 
         void refreshLabels() {
-            m_difficultyLabel->setString(("Difficulty: " + m_difficulties[m_difficulty]).c_str());
-            m_tierLabel->setString(("Rating: " + m_tiers[m_tier]).c_str());
-            m_starsLabel->setString(("Stars: " + m_starOptions[m_stars]).c_str());
+            m_difficultySprite->setString(("Difficulty: " + m_difficulties[m_difficulty]).c_str());
+            m_tierSprite->setString(("Rating: " + m_tiers[m_tier]).c_str());
+            m_starsSprite->setString(("Stars: " + std::to_string(m_stars + 1)).c_str());
         }
 
-        CCMenuItemSpriteExtra* makeButton(char const* text, SEL_MenuHandler handler) {
-            auto sprite = ButtonSprite::create(text, "bigFont.fnt", "GJ_button_05.png", .7f);
+        CCMenuItemSpriteExtra* makeButton(ButtonSprite* sprite, SEL_MenuHandler handler) {
             return CCMenuItemSpriteExtra::create(sprite, this, handler);
         }
 
@@ -59,35 +54,26 @@ namespace {
             menu->setPosition({0, 0});
             m_mainLayer->addChild(menu);
 
-            auto difficultyBtn = makeButton("Change Difficulty", menu_selector(RatePopup::onDifficulty));
-            difficultyBtn->setPosition({size.width / 2, size.height - 55.f});
+            m_difficultySprite = ButtonSprite::create("Difficulty: Auto", "bigFont.fnt", "GJ_button_05.png", .62f);
+            auto difficultyBtn = makeButton(m_difficultySprite, menu_selector(RatePopup::onDifficulty));
+            difficultyBtn->setPosition({size.width / 2, size.height - 48.f});
             menu->addChild(difficultyBtn);
 
-            auto tierBtn = makeButton("Change Rating", menu_selector(RatePopup::onTier));
-            tierBtn->setPosition({size.width / 2, size.height - 95.f});
+            m_tierSprite = ButtonSprite::create("Rating: Nofeature", "bigFont.fnt", "GJ_button_05.png", .62f);
+            auto tierBtn = makeButton(m_tierSprite, menu_selector(RatePopup::onTier));
+            tierBtn->setPosition({size.width / 2, size.height - 92.f});
             menu->addChild(tierBtn);
 
-            auto starsBtn = makeButton("Change Stars", menu_selector(RatePopup::onStars));
-            starsBtn->setPosition({size.width / 2, size.height - 135.f});
+            m_starsSprite = ButtonSprite::create("Stars: 1", "bigFont.fnt", "GJ_button_05.png", .62f);
+            auto starsBtn = makeButton(m_starsSprite, menu_selector(RatePopup::onStars));
+            starsBtn->setPosition({size.width / 2, size.height - 136.f});
             menu->addChild(starsBtn);
 
-            m_difficultyLabel = CCLabelBMFont::create("", "bigFont.fnt");
-            m_difficultyLabel->setScale(.42f);
-            m_difficultyLabel->setPosition({size.width / 2, size.height - 75.f});
-            m_mainLayer->addChild(m_difficultyLabel);
-
-            m_tierLabel = CCLabelBMFont::create("", "bigFont.fnt");
-            m_tierLabel->setScale(.42f);
-            m_tierLabel->setPosition({size.width / 2, size.height - 115.f});
-            m_mainLayer->addChild(m_tierLabel);
-
-            m_starsLabel = CCLabelBMFont::create("", "bigFont.fnt");
-            m_starsLabel->setScale(.42f);
-            m_starsLabel->setPosition({size.width / 2, size.height - 155.f});
-            m_mainLayer->addChild(m_starsLabel);
-
-            auto submit = makeButton("Submit Rating", menu_selector(RatePopup::onSubmit));
-            submit->setPosition({size.width / 2, 28.f});
+            auto submit = CCMenuItemSpriteExtra::create(
+                ButtonSprite::create("Submit Rating", "bigFont.fnt", "GJ_button_01.png", .7f),
+                this, menu_selector(RatePopup::onSubmit)
+            );
+            submit->setPosition({size.width / 2, 25.f});
             menu->addChild(submit);
 
             refreshLabels();
@@ -114,21 +100,19 @@ namespace {
             refreshLabels();
         }
         void onStars(CCObject*) {
-            m_stars = (m_stars + 1) % m_starOptions.size();
+            m_stars = (m_stars + 1) % 10;
             refreshLabels();
         }
         void onSubmit(CCObject*) {
             auto difficulty = m_difficulties[m_difficulty];
             std::transform(difficulty.begin(), difficulty.end(), difficulty.begin(),
                 [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-            std::replace(difficulty.begin(), difficulty.end(), ' ', '_');
 
             auto tier = m_tiers[m_tier];
             std::transform(tier.begin(), tier.end(), tier.begin(),
                 [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
 
-            auto stars = std::to_string(m_stars + 1);
-            postCommand(m_level, "!rate " + difficulty + " " + tier + " " + stars);
+            postCommand(m_level, "!rate " + difficulty + " " + tier + " " + std::to_string(m_stars + 1));
             this->onClose(nullptr);
         }
     };
