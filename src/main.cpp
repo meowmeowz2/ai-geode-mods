@@ -428,7 +428,7 @@ namespace {
 
     protected:
         bool init(GJGameLevel* level) {
-            if (!Popup::init(280.f, 250.f)) return false;
+            if (!Popup::init(280.f, 290.f)) return false;
             m_level = level;
             this->setTitle("Door Utils");
             auto size = m_mainLayer->getContentSize();
