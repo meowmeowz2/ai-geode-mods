@@ -38,7 +38,7 @@ namespace {
         void refreshLabels() {
             m_difficultySprite->setString(("Difficulty: " + m_difficulties[m_difficulty]).c_str());
             m_tierSprite->setString(("Rating: " + m_tiers[m_tier]).c_str());
-            m_starsSprite->setString(("Stars: " + std::to_string(m_stars + 1)).c_str());
+            m_starsSprite->setString(("Stars: " + std::to_string(m_stars)).c_str());
         }
 
         CCMenuItemSpriteExtra* makeButton(ButtonSprite* sprite, SEL_MenuHandler handler) {
@@ -66,7 +66,7 @@ namespace {
             tierBtn->setPosition({size.width / 2, size.height - 92.f});
             menu->addChild(tierBtn);
 
-            m_starsSprite = ButtonSprite::create("Stars: 1", "bigFont.fnt", "GJ_button_05.png", .62f);
+            m_starsSprite = ButtonSprite::create("Stars: 0", "bigFont.fnt", "GJ_button_05.png", .62f);
             auto starsBtn = makeButton(m_starsSprite, menu_selector(RatePopup::onStars));
             starsBtn->setPosition({size.width / 2, size.height - 136.f});
             menu->addChild(starsBtn);
@@ -102,7 +102,7 @@ namespace {
             refreshLabels();
         }
         void onStars(CCObject*) {
-            m_stars = (m_stars + 1) % 10;
+            m_stars = (m_stars + 1) % 11;
             refreshLabels();
         }
         void onSubmit(CCObject*) {
@@ -114,7 +114,7 @@ namespace {
             std::transform(tier.begin(), tier.end(), tier.begin(),
                 [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
 
-            postCommand(m_level, "!rate " + difficulty + " " + tier + " " + std::to_string(m_stars + 1));
+            postCommand(m_level, "!rate " + difficulty + " " + tier + " " + std::to_string(m_stars));
             this->onClose(nullptr);
         }
     };
