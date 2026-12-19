@@ -64,7 +64,6 @@ namespace {
         request.header("Content-Type", "application/x-www-form-urlencoded");
         request.userAgent("GDPS-Utils/1.0");
         request.bodyString(body);
-        request.timeout(std::chrono::seconds(20));
 
         async::spawn(request.post(endpoint), [](web::WebResponse response) {
             auto result = response.string().unwrapOr("");
