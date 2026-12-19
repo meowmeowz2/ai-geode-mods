@@ -120,6 +120,78 @@ namespace {
         }
     };
 
+    class CopyPopup : public Popup {
+        GJGameLevel* m_level = nullptr;
+        geode::TextInput* m_copiedFromInput = nullptr;
+        bool m_isCopy = true;
+        ButtonSprite* m_toggleSprite = nullptr;
+
+        void refreshToggle() {
+            m_toggleSprite->setString(m_isCopy ? "Copy: true" : "Copy: false");
+        }
+
+    protected:
+        bool init(GJGameLevel* level) {
+            if (!Popup::init(280.f, 180.f)) return false;
+            m_level = level;
+            this->setTitle("Set Copy");
+
+            auto menu = CCMenu::create();
+            menu->setPosition({0, 0});
+            m_mainLayer->addChild(menu);
+
+            m_copiedFromInput = geode::TextInput::create(190.f, "Copied from level ID");
+            m_copiedFromInput->setCommonFilter(geode::CommonFilter::Uint);
+            m_copiedFromInput->setNumericMode(true);
+            m_copiedFromInput->setPosition({140.f, 112.f});
+            m_mainLayer->addChild(m_copiedFromInput);
+
+            m_toggleSprite = ButtonSprite::create("Copy: true", "bigFont.fnt", "GJ_button_05.png", .7f);
+            auto toggle = CCMenuItemSpriteExtra::create(
+                m_toggleSprite, this, menu_selector(CopyPopup::onToggle)
+            );
+            toggle->setPosition({140.f, 65.f});
+            menu->addChild(toggle);
+
+            auto submit = CCMenuItemSpriteExtra::create(
+                ButtonSprite::create("Submit", "bigFont.fnt", "GJ_button_01.png", .7f),
+                this, menu_selector(CopyPopup::onSubmit)
+            );
+            submit->setPosition({140.f, 25.f});
+            menu->addChild(submit);
+
+            return true;
+        }
+
+    public:
+        static CopyPopup* create(GJGameLevel* level) {
+            auto ret = new CopyPopup();
+            if (ret && ret->init(level)) {
+                ret->autorelease();
+                return ret;
+            }
+            CC_SAFE_DELETE(ret);
+            return nullptr;
+        }
+
+        void onToggle(CCObject*) {
+            m_isCopy = !m_isCopy;
+            refreshToggle();
+        }
+
+        void onSubmit(CCObject*) {
+            if (!m_level || m_copiedFromInput->getString().empty()) {
+                FLAlertLayer::create("Door GDPS Utils", "Enter the level ID this level was copied from.", "OK")->show();
+                return;
+            }
+
+            auto command = "!copy " + std::to_string(m_level->m_levelID) + " "
+                + (m_isCopy ? "true" : "false") + " " + m_copiedFromInput->getString();
+            postCommand(m_level, command);
+            this->onClose(nullptr);
+        }
+    };
+
     class DoorUtilsPopup : public Popup {
         GJGameLevel* m_level = nullptr;
 
@@ -130,7 +202,7 @@ namespace {
 
     protected:
         bool init(GJGameLevel* level) {
-            if (!Popup::init(280.f, 210.f)) return false;
+            if (!Popup::init(280.f, 250.f)) return false;
             m_level = level;
             this->setTitle("Door Utils");
             auto size = m_mainLayer->getContentSize();
@@ -143,16 +215,20 @@ namespace {
             rate->setPosition({size.width / 2, size.height - 45.f});
             menu->addChild(rate);
 
+            auto copy = makeButton("Set Copy", menu_selector(DoorUtilsPopup::onCopy));
+            copy->setPosition({size.width / 2, size.height - 85.f});
+            menu->addChild(copy);
+
             auto daily = makeButton("Set as Daily", menu_selector(DoorUtilsPopup::onDaily));
-            daily->setPosition({size.width / 2, size.height - 85.f});
+            daily->setPosition({size.width / 2, size.height - 125.f});
             menu->addChild(daily);
 
             auto weekly = makeButton("Set as Weekly", menu_selector(DoorUtilsPopup::onWeekly));
-            weekly->setPosition({size.width / 2, size.height - 125.f});
+            weekly->setPosition({size.width / 2, size.height - 165.f});
             menu->addChild(weekly);
 
             auto event = makeButton("Set as Event Level", menu_selector(DoorUtilsPopup::onEvent));
-            event->setPosition({size.width / 2, size.height - 165.f});
+            event->setPosition({size.width / 2, size.height - 205.f});
             menu->addChild(event);
 
             return true;
@@ -171,6 +247,9 @@ namespace {
 
         void onRate(CCObject*) {
             RatePopup::create(m_level)->show();
+        }
+        void onCopy(CCObject*) {
+            CopyPopup::create(m_level)->show();
         }
         void onDaily(CCObject*) {
             postCommand(m_level, "!setdaily");
