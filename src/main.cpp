@@ -1,5 +1,6 @@
 #include <Geode/Geode.hpp>
 #include <Geode/ui/Popup.hpp>
+#include <Geode/ui/TextInput.hpp>
 #include <Geode/ui/BasedButtonSprite.hpp>
 #include <Geode/modify/LevelInfoLayer.hpp>
 #include "config.hpp"
