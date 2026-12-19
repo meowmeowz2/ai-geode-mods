@@ -441,6 +441,7 @@ class $modify(DoorLevelInfoLayer, LevelInfoLayer) {
             CircleBaseColor::Pink,
             CircleBaseSize::Medium
         );
+        sprite->setScale(0.9f);
 
         auto button = CCMenuItemSpriteExtra::create(
             sprite, this, menu_selector(DoorLevelInfoLayer::onDoorUtils)
