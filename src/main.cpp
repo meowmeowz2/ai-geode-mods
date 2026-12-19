@@ -188,22 +188,32 @@ namespace {
 }
 
 class $modify(DoorLevelInfoLayer, LevelInfoLayer) {
-    void setupLevelInfo() {
-        LevelInfoLayer::setupLevelInfo();
+    bool init(GJGameLevel* level, bool challenge) {
+        if (!LevelInfoLayer::init(level, challenge)) return false;
 
-        if (!config::isEnabled()) return;
-        auto leftSideMenu = getChildByID("left-side-menu");
-        if (!leftSideMenu || leftSideMenu->getChildByID("door-gdps-utils-button")) return;
+        if (!config::isEnabled()) return true;
 
         auto sprite = CircleButtonSprite::createWithSprite(
             "GJ_starsIcon_001.png", 1.0f, CircleBaseColor::Pink, CircleBaseSize::Medium
         );
+        sprite->getTopNode()->setScale(1.0f);
+
         auto button = CCMenuItemSpriteExtra::create(
             sprite, this, menu_selector(DoorLevelInfoLayer::onDoorUtils)
         );
         button->setID("door-gdps-utils-button");
+
+        auto leftSideMenu = getChildByID("left-side-menu");
+        if (!leftSideMenu) {
+            log::warn("Door GDPS Utils: LevelInfoLayer left-side-menu was not found.");
+            return true;
+        }
+
         leftSideMenu->addChild(button);
         leftSideMenu->updateLayout();
+        log::info("Door GDPS Utils button added to LevelInfoLayer left-side-menu.");
+
+        return true;
     }
 
     void onDoorUtils(CCObject*) {
