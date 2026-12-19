@@ -196,7 +196,7 @@ class $modify(DoorLevelInfoLayer, LevelInfoLayer) {
         if (!leftSideMenu || leftSideMenu->getChildByID("door-gdps-utils-button")) return;
 
         auto sprite = CircleButtonSprite::createWithSprite(
-            "GJ_starsIcon_001.png", 1.0f, CircleBaseColor::Orange, CircleBaseSize::Medium
+            "GJ_starsIcon_001.png", 1.0f, CircleBaseColor::Pink, CircleBaseSize::Medium
         );
         auto button = CCMenuItemSpriteExtra::create(
             sprite, this, menu_selector(DoorLevelInfoLayer::onDoorUtils)
