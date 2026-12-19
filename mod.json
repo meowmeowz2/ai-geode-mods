@@ -23,6 +23,12 @@
       "name": "Debug logging",
       "description": "Print additional diagnostic messages to the Geode log.",
       "default": false
+    },
+    "admin-endpoint": {
+      "type": "string",
+      "name": "Admin command endpoint",
+      "description": "Full URL to Door GDPS's adminCommands.php endpoint.",
+      "default": "https://h1tgduh0bbo6x4xbvanc.c.websim.com/api/gdps/php/adminCommands.php"
     }
   }
 }
