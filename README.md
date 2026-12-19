@@ -1,45 +1,46 @@
 # Door GDPS Utils
 
-**Door GDPS Utils** is a Geode mod for Geometry Dash that adds a convenient **Door Utils** menu to level pages. It is designed for GDPS workflows that use level comments as command input.
+**Door GDPS Utils** is a Geode mod for Geometry Dash made specifically for **Door GDPS**, a custom-written GDPS. It adds a **Door Utils** menu to level info pages for Door GDPS's custom level-management commands.
 
 ## Features
 
-Open the **Door Utils** menu from a level's info page to access:
+Open **Door Utils** from a level's info page to access:
 
-- **Rate Level** — compose a rating command with a difficulty, feature tier, and star count.
-- **Set as Daily** — send the `!setdaily` command.
-- **Set as Weekly** — send the `!setweekly` command.
-- **Set as Event Level** — send the `!setevent` command.
+- **Rate Level** — choose a difficulty, feature tier, and star count, then send a rating command.
+- **Set as Daily** — send `!setdaily`.
+- **Set as Weekly** — send `!setweekly`.
+- **Set as Event Level** — send `!setevent`.
 
 ### Rating options
 
-The Rate Level menu lets you cycle through:
+The Rate Level menu provides these selections:
 
 - **Difficulty:** Auto, Easy, Normal, Hard, Harder, Insane, Easy Demon, Medium Demon, Hard Demon, Insane Demon, Extreme Demon
 - **Feature tier:** Nofeature, Feature, Epic, Legendary, Mythic
 - **Stars:** 1–10
 
-The rating is sent as a level comment in this format:
+The rating command is sent in this format:
 
 ```
 !rate <difficulty> <tier> <stars>
 ```
 
-The other actions send their corresponding command as a level comment as well.
+The commands are submitted as level comments for Door GDPS's custom command system. This mod is tailored to Door GDPS and is not intended to promise compatibility with other GDPS servers.
 
 ## Requirements
 
+- Door GDPS
 - Geometry Dash 2.2091
 - Geode 6.1.0
 
 ## Build
 
-With the Geode SDK configured (for example, through the `GEODE_SDK` environment variable), build the mod using:
+Configure the Geode SDK (such as by setting the `GEODE_SDK` environment variable), then run:
 
 ```sh
 geode build
 ```
 
-## Notes
+## Important note
 
-Commands are submitted as level comments, so the target GDPS must support and recognize these commands. The mod's in-game confirmation indicates that the command was submitted by the client; it does not independently verify that the server processed it.
+The mod displays a client-side confirmation after submitting a command. That confirmation does not independently verify that Door GDPS processed the command successfully.
