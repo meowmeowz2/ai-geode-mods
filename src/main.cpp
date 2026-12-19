@@ -360,8 +360,8 @@ namespace {
 
         static std::string field(matjson::Value const& item, char const* key) {
             auto result = item.get(key);
-            if (!result) return "-";
-            auto const& value = *result;
+            if (!result.isOk()) return "-";
+            auto const& value = result.unwrap();
             if (value.isString()) return value.asString().unwrapOr("");
             if (value.isNumber()) return value.dump();
             return "-";
@@ -512,13 +512,13 @@ namespace {
                 }
                 auto json = parsed.unwrap();
                 auto listResult = json.get("suggestions");
-                if (!listResult || !listResult->isArray() || listResult->size() == 0) {
+                if (!listResult.isOk() || !listResult.unwrap().isArray() || listResult.unwrap().size() == 0) {
                     auto empty = CCLabelBMFont::create("No sends found.", "chatFont.fnt");
                     empty->setPosition({160.f, 110.f});
                     self->m_rows->addChild(empty);
                     return;
                 }
-                auto const& list = *listResult;
+                auto const& list = listResult.unwrap();
                 int index = 0;
                 for (auto const& item : list) {
                     if (index >= 4) break;
