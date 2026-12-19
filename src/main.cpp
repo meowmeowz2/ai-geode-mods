@@ -193,10 +193,9 @@ class $modify(DoorLevelInfoLayer, LevelInfoLayer) {
 
         if (!config::isEnabled()) return true;
 
-        auto sprite = CircleButtonSprite::createWithSpriteFrameName(
-            "GJ_starsIcon_001.png"_spr, 1.0f, CircleBaseColor::Pink, CircleBaseSize::Medium
-        );
-        sprite->getTopNode()->setScale(1.0f);
+        // Use a built-in text button rather than a stock icon frame that may be
+        // missing from certain GDPS Android texture atlases.
+        auto sprite = ButtonSprite::create("DU", "bigFont.fnt", "GJ_button_05.png", .7f);
 
         auto button = CCMenuItemSpriteExtra::create(
             sprite, this, menu_selector(DoorLevelInfoLayer::onDoorUtils)
