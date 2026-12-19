@@ -193,9 +193,10 @@ class $modify(DoorLevelInfoLayer, LevelInfoLayer) {
 
         if (!config::isEnabled()) return true;
 
-        // Try the GDPS's large star texture on Geode's pink circle.
-        auto sprite = CircleButtonSprite::createWithSprite(
-            "GJ_bigStar_001.png", 1.0f, CircleBaseColor::Pink, CircleBaseSize::Medium
+        auto sprite = CircleButtonSprite::create(
+            CCSprite::createWithSpriteFrameName("GJ_bigStar_001.png"),
+            CircleBaseColor::Pink,
+            CircleBaseSize::Medium
         );
 
         auto button = CCMenuItemSpriteExtra::create(
