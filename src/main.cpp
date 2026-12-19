@@ -193,10 +193,10 @@ class $modify(DoorLevelInfoLayer, LevelInfoLayer) {
 
         if (!config::isEnabled()) return true;
 
-        // Geode's pink circular base with a star glyph rendered by the font.
-        // This avoids relying on a possibly missing GDPS atlas texture.
-        auto star = CCLabelBMFont::create("\u2605", "bigFont.fnt");
-        auto sprite = CircleButtonSprite::create(star, CircleBaseColor::Pink, CircleBaseSize::Medium);
+        // Try the GDPS's built-in star button texture on Geode's pink circle.
+        auto sprite = CircleButtonSprite::createWithSprite(
+            "GJ_starBtn_001.png", 1.0f, CircleBaseColor::Pink, CircleBaseSize::Medium
+        );
 
         auto button = CCMenuItemSpriteExtra::create(
             sprite, this, menu_selector(DoorLevelInfoLayer::onDoorUtils)
