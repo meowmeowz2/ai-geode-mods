@@ -193,6 +193,108 @@ namespace {
         }
     };
 
+
+    class UsernameChangePopup : public Popup {
+        GJGameLevel* m_level = nullptr;
+        geode::TextInput* m_userInput = nullptr;
+        geode::TextInput* m_newInput = nullptr;
+    protected:
+        bool init(GJGameLevel* level) {
+            if (!Popup::init(280.f, 190.f)) return false;
+            m_level = level; this->setTitle("Change Username");
+            m_userInput = geode::TextInput::create(210.f, "Current username");
+            m_userInput->setPosition({140.f, 120.f}); m_mainLayer->addChild(m_userInput);
+            m_newInput = geode::TextInput::create(210.f, "New username");
+            m_newInput->setPosition({140.f, 78.f}); m_mainLayer->addChild(m_newInput);
+            auto menu = CCMenu::create(); menu->setPosition({0, 0}); m_mainLayer->addChild(menu);
+            auto submit = CCMenuItemSpriteExtra::create(ButtonSprite::create("Submit", "bigFont.fnt", "GJ_button_01.png", .7f), this, menu_selector(UsernameChangePopup::onSubmit));
+            submit->setPosition({140.f, 25.f}); menu->addChild(submit);
+            return true;
+        }
+    public:
+        static UsernameChangePopup* create(GJGameLevel* level) {
+            auto ret = new UsernameChangePopup();
+            if (ret && ret->init(level)) { ret->autorelease(); return ret; }
+            CC_SAFE_DELETE(ret); return nullptr;
+        }
+        void onSubmit(CCObject*) {
+            if (m_userInput->getString().empty() || m_newInput->getString().empty()) { FLAlertLayer::create("GDPS Admin", "Fill in both username fields.", "OK")->show(); return; }
+            postCommand(m_level, "!changeusername " + m_userInput->getString() + " " + m_newInput->getString());
+            this->onClose(nullptr);
+        }
+    };
+
+    class PasswordChangePopup : public Popup {
+        GJGameLevel* m_level = nullptr;
+        geode::TextInput* m_userInput = nullptr;
+        geode::TextInput* m_passwordInput = nullptr;
+    protected:
+        bool init(GJGameLevel* level) {
+            if (!Popup::init(280.f, 190.f)) return false;
+            m_level = level; this->setTitle("Change Password");
+            m_userInput = geode::TextInput::create(210.f, "Username");
+            m_userInput->setPosition({140.f, 120.f}); m_mainLayer->addChild(m_userInput);
+            m_passwordInput = geode::TextInput::create(210.f, "New password");
+            m_passwordInput->setPosition({140.f, 78.f}); m_mainLayer->addChild(m_passwordInput);
+            auto menu = CCMenu::create(); menu->setPosition({0, 0}); m_mainLayer->addChild(menu);
+            auto submit = CCMenuItemSpriteExtra::create(ButtonSprite::create("Submit", "bigFont.fnt", "GJ_button_01.png", .7f), this, menu_selector(PasswordChangePopup::onSubmit));
+            submit->setPosition({140.f, 25.f}); menu->addChild(submit);
+            return true;
+        }
+    public:
+        static PasswordChangePopup* create(GJGameLevel* level) {
+            auto ret = new PasswordChangePopup();
+            if (ret && ret->init(level)) { ret->autorelease(); return ret; }
+            CC_SAFE_DELETE(ret); return nullptr;
+        }
+        void onSubmit(CCObject*) {
+            if (m_userInput->getString().empty() || m_passwordInput->getString().empty()) { FLAlertLayer::create("GDPS Admin", "Fill in both fields.", "OK")->show(); return; }
+            postCommand(m_level, "!changepassword " + m_userInput->getString() + " " + m_passwordInput->getString());
+            this->onClose(nullptr);
+        }
+    };
+
+    class AdminPopup : public Popup {
+        GJGameLevel* m_level = nullptr;
+        size_t m_role = 0;
+        std::vector<std::string> m_roles = {"moderator", "eldermod", "leaderboardmod"};
+        ButtonSprite* m_roleSprite = nullptr;
+        geode::TextInput* m_usernameInput = nullptr;
+        void refreshRole() { m_roleSprite->setString(("Role: " + m_roles[m_role]).c_str()); }
+    protected:
+        bool init(GJGameLevel* level) {
+            if (!Popup::init(300.f, 190.f)) return false;
+            m_level = level; this->setTitle("GDPS Admin");
+            auto menu = CCMenu::create(); menu->setPosition({0, 0}); m_mainLayer->addChild(menu);
+            m_roleSprite = ButtonSprite::create("Role: moderator", "bigFont.fnt", "GJ_button_05.png", .65f);
+            auto role = CCMenuItemSpriteExtra::create(m_roleSprite, this, menu_selector(AdminPopup::onRole));
+            role->setPosition({150.f, 145.f}); menu->addChild(role);
+            m_usernameInput = geode::TextInput::create(210.f, "Username");
+            m_usernameInput->setPosition({150.f, 105.f}); m_mainLayer->addChild(m_usernameInput);
+            auto addMod = CCMenuItemSpriteExtra::create(ButtonSprite::create("Add Moderator", "bigFont.fnt", "GJ_button_01.png", .7f), this, menu_selector(AdminPopup::onAddMod));
+            addMod->setPosition({150.f, 60.f}); menu->addChild(addMod);
+            auto changeUser = CCMenuItemSpriteExtra::create(ButtonSprite::create("Change Username", "bigFont.fnt", "GJ_button_01.png", .65f), this, menu_selector(AdminPopup::onChangeUsername));
+            changeUser->setPosition({150.f, 20.f}); menu->addChild(changeUser);
+            auto changePass = CCMenuItemSpriteExtra::create(ButtonSprite::create("Change Password", "bigFont.fnt", "GJ_button_01.png", .65f), this, menu_selector(AdminPopup::onChangePassword));
+            changePass->setPosition({150.f, -20.f}); menu->addChild(changePass);
+            return true;
+        }
+    public:
+        static AdminPopup* create(GJGameLevel* level) {
+            auto ret = new AdminPopup();
+            if (ret && ret->init(level)) { ret->autorelease(); return ret; }
+            CC_SAFE_DELETE(ret); return nullptr;
+        }
+        void onRole(CCObject*) { m_role = (m_role + 1) % m_roles.size(); refreshRole(); }
+        void onAddMod(CCObject*) {
+            if (m_usernameInput->getString().empty()) { FLAlertLayer::create("GDPS Admin", "Enter a username.", "OK")->show(); return; }
+            postCommand(m_level, "!addmod " + m_roles[m_role] + " " + m_usernameInput->getString());
+            this->onClose(nullptr);
+        }
+        void onChangeUsername(CCObject*) { UsernameChangePopup::create(m_level)->show(); }
+        void onChangePassword(CCObject*) { PasswordChangePopup::create(m_level)->show(); }
+    };
+
     class DoorUtilsPopup : public Popup {
         GJGameLevel* m_level = nullptr;
 
@@ -298,6 +400,10 @@ class $modify(DoorLevelInfoLayer, LevelInfoLayer) {
     }
 
     void onDoorUtils(CCObject*) {
+        if (m_level && m_level->m_levelID == 1) {
+            AdminPopup::create(m_level)->show();
+            return;
+        }
         DoorUtilsPopup::create(m_level)->show();
     }
 };
