@@ -436,7 +436,7 @@ class $modify(DoorLevelInfoLayer, LevelInfoLayer) {
         auto sprite = CircleButtonSprite::create(
             CCSprite::createWithSpriteFrameName("GJ_bigStar_001.png"),
             CircleBaseColor::Pink,
-            CircleBaseSize::Medium
+            CircleBaseSize::Small
         );
 
         auto button = CCMenuItemSpriteExtra::create(
