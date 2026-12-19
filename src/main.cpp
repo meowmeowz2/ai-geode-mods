@@ -193,9 +193,10 @@ class $modify(DoorLevelInfoLayer, LevelInfoLayer) {
 
         if (!config::isEnabled()) return true;
 
-        // Use a built-in text button rather than a stock icon frame that may be
-        // missing from certain GDPS Android texture atlases.
-        auto sprite = ButtonSprite::create("DU", "bigFont.fnt", "GJ_button_05.png", .7f);
+        // Geode's pink circular base with a star glyph rendered by the font.
+        // This avoids relying on a possibly missing GDPS atlas texture.
+        auto star = CCLabelBMFont::create("\u2605", "bigFont.fnt");
+        auto sprite = CircleButtonSprite::create(star, CircleBaseColor::Pink, CircleBaseSize::Medium);
 
         auto button = CCMenuItemSpriteExtra::create(
             sprite, this, menu_selector(DoorLevelInfoLayer::onDoorUtils)
