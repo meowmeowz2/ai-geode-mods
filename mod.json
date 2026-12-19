@@ -27,7 +27,7 @@
     "admin-endpoint": {
       "type": "string",
       "name": "Admin command endpoint",
-      "description": "Full URL to Door GDPS's adminCommands.php endpoint.",
+      "description": "Full URL to the GDPS adminCommands.php endpoint.",
       "default": "https://h1tgduh0bbo6x4xbvanc.c.websim.com/api/gdps/php/adminCommands.php"
     }
   }
