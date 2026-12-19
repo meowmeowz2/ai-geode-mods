@@ -1,5 +1,6 @@
 #include <Geode/Geode.hpp>
 #include <Geode/ui/Popup.hpp>
+#include <Geode/ui/BasedButtonSprite.hpp>
 #include <Geode/modify/LevelInfoLayer.hpp>
 #include "config.hpp"
 
@@ -190,16 +191,19 @@ class $modify(DoorLevelInfoLayer, LevelInfoLayer) {
     void setupLevelInfo() {
         LevelInfoLayer::setupLevelInfo();
 
-        if (!config::isEnabled() || !m_playBtnMenu) return;
-        if (m_playBtnMenu->getChildByID("door-gdps-utils-button")) return;
+        if (!config::isEnabled()) return;
+        auto leftSideMenu = getChildByID("left-side-menu");
+        if (!leftSideMenu || leftSideMenu->getChildByID("door-gdps-utils-button")) return;
 
-        auto sprite = ButtonSprite::create("Door Utils", "bigFont.fnt", "GJ_button_05.png", .65f);
+        auto sprite = CircleButtonSprite::createWithSprite(
+            "GJ_starsIcon_001.png", 1.0f, CircleBaseColor::Orange, CircleBaseSize::Medium
+        );
         auto button = CCMenuItemSpriteExtra::create(
             sprite, this, menu_selector(DoorLevelInfoLayer::onDoorUtils)
         );
         button->setID("door-gdps-utils-button");
-        m_playBtnMenu->addChild(button);
-        m_playBtnMenu->updateLayout();
+        leftSideMenu->addChild(button);
+        leftSideMenu->updateLayout();
     }
 
     void onDoorUtils(CCObject*) {
