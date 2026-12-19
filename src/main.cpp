@@ -359,9 +359,11 @@ namespace {
         CCNode* m_rows = nullptr;
 
         static std::string field(matjson::Value const& item, char const* key) {
-            auto value = item.get(key);
+            auto result = item.get(key);
+            if (!result) return "-";
+            auto const& value = *result;
             if (value.isString()) return value.asString().unwrapOr("");
-            if (value.isNumber()) return std::to_string(value.asInt().unwrapOr(0));
+            if (value.isNumber()) return value.dump();
             return "-";
         }
 
@@ -509,13 +511,14 @@ namespace {
                     return;
                 }
                 auto json = parsed.unwrap();
-                auto list = json.get("suggestions");
-                if (!list.isArray() || list.size() == 0) {
+                auto listResult = json.get("suggestions");
+                if (!listResult || !listResult->isArray() || listResult->size() == 0) {
                     auto empty = CCLabelBMFont::create("No sends found.", "chatFont.fnt");
                     empty->setPosition({160.f, 110.f});
                     self->m_rows->addChild(empty);
                     return;
                 }
+                auto const& list = *listResult;
                 int index = 0;
                 for (auto const& item : list) {
                     if (index >= 4) break;
@@ -603,6 +606,9 @@ namespace {
         void onEvent(CCObject*) {
             postCommand(m_level, "!setevent");
             this->onClose(nullptr);
+        }
+        void onSent(CCObject*) {
+            SentLevelsPopup::create(m_level)->show();
         }
     };
 }
