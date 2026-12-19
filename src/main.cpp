@@ -1,4 +1,5 @@
 #include <Geode/Geode.hpp>
+#include <Geode/ui/Popup.hpp>
 #include <Geode/modify/LevelInfoLayer.hpp>
 #include "config.hpp"
 
@@ -16,7 +17,7 @@ namespace {
         FLAlertLayer::create("Door GDPS Utils", "Command sent as a level comment.", "OK")->show();
     }
 
-    class RatePopup : public Popup<GJGameLevel*> {
+    class RatePopup : public Popup {
         GJGameLevel* m_level = nullptr;
         size_t m_difficulty = 0;
         size_t m_tier = 0;
@@ -45,7 +46,8 @@ namespace {
         }
 
     protected:
-        bool setup(GJGameLevel* level) override {
+        bool init(GJGameLevel* level) {
+            if (!Popup::init(300.f, 220.f)) return false;
             m_level = level;
             this->setTitle("Rate Level");
             auto size = m_mainLayer->getContentSize();
@@ -83,7 +85,7 @@ namespace {
     public:
         static RatePopup* create(GJGameLevel* level) {
             auto ret = new RatePopup();
-            if (ret && ret->init(300.f, 220.f, level)) {
+            if (ret && ret->init(level)) {
                 ret->autorelease();
                 return ret;
             }
@@ -117,7 +119,7 @@ namespace {
         }
     };
 
-    class DoorUtilsPopup : public Popup<GJGameLevel*> {
+    class DoorUtilsPopup : public Popup {
         GJGameLevel* m_level = nullptr;
 
         CCMenuItemSpriteExtra* makeButton(char const* text, SEL_MenuHandler handler) {
@@ -126,7 +128,8 @@ namespace {
         }
 
     protected:
-        bool setup(GJGameLevel* level) override {
+        bool init(GJGameLevel* level) {
+            if (!Popup::init(280.f, 210.f)) return false;
             m_level = level;
             this->setTitle("Door Utils");
             auto size = m_mainLayer->getContentSize();
@@ -157,7 +160,7 @@ namespace {
     public:
         static DoorUtilsPopup* create(GJGameLevel* level) {
             auto ret = new DoorUtilsPopup();
-            if (ret && ret->init(280.f, 210.f, level)) {
+            if (ret && ret->init(level)) {
                 ret->autorelease();
                 return ret;
             }
