@@ -353,6 +353,71 @@ namespace {
         void onChangePassword(CCObject*) { PasswordChangePopup::create(m_level)->show(); }
     };
 
+
+    class SentLevelsPopup : public Popup {
+        geode::TextInput* m_id = nullptr;
+        CCLabelBMFont* m_output = nullptr;
+    protected:
+        bool init(GJGameLevel* level) {
+            if (!Popup::init(360.f, 270.f)) return false;
+            setTitle("Sent Levels");
+            m_id = geode::TextInput::create(200.f, "Level ID");
+            m_id->setCommonFilter(geode::CommonFilter::Uint);
+            m_id->setNumericMode(true);
+            m_id->setPosition({180.f, 215.f});
+            if (level && level->m_levelID > 0) m_id->setString(std::to_string(level->m_levelID));
+            m_mainLayer->addChild(m_id);
+            auto menu = CCMenu::create(); menu->setPosition({0, 0}); m_mainLayer->addChild(menu);
+            auto load = CCMenuItemSpriteExtra::create(ButtonSprite::create("Load Sends", "bigFont.fnt", "GJ_button_01.png", .7f), this, menu_selector(SentLevelsPopup::onLoad));
+            load->setPosition({180.f, 175.f}); menu->addChild(load);
+            m_output = CCLabelBMFont::create("Enter a level ID and load its sends.", "chatFont.fnt");
+            m_output->setAnchorPoint({0.5f, 1.f}); m_output->setPosition({180.f, 145.f});
+            m_output->setWidth(320.f); m_output->setScale(.55f); m_mainLayer->addChild(m_output);
+            return true;
+        }
+    public:
+        static SentLevelsPopup* create(GJGameLevel* level) {
+            auto ret = new SentLevelsPopup();
+            if (ret && ret->init(level)) { ret->autorelease(); return ret; }
+            CC_SAFE_DELETE(ret); return nullptr;
+        }
+        void onLoad(CCObject*) {
+            auto account = GJAccountManager::sharedState();
+            if (!account || account->m_accountID <= 0 || account->m_GJP2.empty()) {
+                FLAlertLayer::create("Sent Levels", "Log in to your GDPS account first.", "OK")->show(); return;
+            }
+            auto id = m_id->getString();
+            if (id.empty()) { FLAlertLayer::create("Sent Levels", "Enter a level ID.", "OK")->show(); return; }
+            auto endpoint = Mod::get()->getSettingValue<std::string>("admin-endpoint");
+            auto at = endpoint.rfind("adminCommands.php");
+            if (at == std::string::npos) { FLAlertLayer::create("Sent Levels", "The admin endpoint must end in adminCommands.php.", "OK")->show(); return; }
+            endpoint.replace(at, 17, "sent.php");
+            std::string body = "levelID=" + urlEncode(id) + "&accountID=" + urlEncode(std::to_string(account->m_accountID)) + "&gjp2=" + urlEncode(account->m_GJP2) + "&format=json";
+            auto request = web::WebRequest();
+            request.header("Content-Type", "application/x-www-form-urlencoded");
+            request.userAgent("GDPS-Utils/1.0");
+            request.bodyString(body);
+            m_output->setString("Loading...");
+            async::spawn(request.post(endpoint), [self = Ref<SentLevelsPopup>(this)](web::WebResponse response) {
+                if (!self) return;
+                auto raw = response.string().unwrapOr("");
+                if (!response.ok()) { self->m_output->setString("Request failed. Check staff login and endpoint."); return; }
+                auto parsed = matjson::parse(raw);
+                if (!parsed.isOk()) { self->m_output->setString(raw == "-1" ? "Login failed or account is not staff." : "Invalid JSON response."); return; }
+                auto json = parsed.unwrap();
+                auto list = json.get("suggestions");
+                std::string out = "Sent level suggestions:\\n";
+                if (!list.isArray() || list.size() == 0) out += "No sends found.";
+                else for (auto const& item : list) {
+                    auto field = [&item](char const* key) { auto v = item.get(key); return v.isString() ? v.asString().unwrapOr("") : v.dump(); };
+                    out += field("username") + " | " + field("difficulty") + " | " + field("stars") + " stars | Tier " + field("tier") + " | " + field("status") + " | " + field("sent_at") + "\\n";
+                }
+                out += "\\nCancel sends on the sent.php web page.";
+                self->m_output->setString(out.c_str());
+            });
+        }
+    };
+
     class DoorUtilsPopup : public Popup {
         GJGameLevel* m_level = nullptr;
 
@@ -390,7 +455,7 @@ namespace {
 
             auto event = makeButton("Set as Event Level", menu_selector(DoorUtilsPopup::onEvent));
             event->setPosition({size.width / 2, size.height - 205.f});
-            menu->addChild(event);
+            menu->addChild(event);\n\n            auto sent = makeButton("View Sent Levels", menu_selector(DoorUtilsPopup::onSent));\n            sent->setPosition({size.width / 2, size.height - 245.f});\n            menu->addChild(sent);
 
             return true;
         }
@@ -434,14 +499,14 @@ class $modify(DoorLevelInfoLayer, LevelInfoLayer) {
         if (!config::isEnabled()) return true;
 
         auto icon = CCSprite::createWithSpriteFrameName("GJ_bigStar_001.png");
-        if (icon) icon->setScale(1.5f);
+        if (icon) icon->setScale(2.0f);
 
         auto sprite = CircleButtonSprite::create(
             icon,
             CircleBaseColor::Pink,
             CircleBaseSize::Medium
         );
-        sprite->setScale(0.9f);
+        sprite->setScale(0.95f);
 
         auto button = CCMenuItemSpriteExtra::create(
             sprite, this, menu_selector(DoorLevelInfoLayer::onDoorUtils)
