@@ -1,31 +1,29 @@
 # Door GDPS Utils
 
-**Door GDPS Utils** is a Geode mod for Geometry Dash made specifically for **Door GDPS**, a custom-written GDPS. It adds a **Door Utils** menu to level info pages for Door GDPS's custom level-management commands.
+**Door GDPS Utils** is a Geode mod for Geometry Dash made for Door GDPS. It adds level-management and administrator tools to level info pages.
 
-## Features
+## Command submission
 
-Open **Door Utils** from a level's info page to access:
+Commands are sent directly to the configured `adminCommands.php` endpoint using an authenticated POST request. Every request includes `accountID`, `gjp2`, and the original `command` text. Commands that operate on a level also include `levelID`.
 
-- **Rate Level** — choose a difficulty, feature tier, and star count, then send a rating command.
-- **Set as Daily** — send `!setdaily`.
-- **Set as Weekly** — send `!setweekly`.
-- **Set as Event Level** — send `!setevent`.
+Set the full endpoint URL in Geode mod settings under **Admin command endpoint**. The default is the Door GDPS endpoint used by this project.
 
-### Rating options
+The mod does not publish commands as level comments. Form encoding preserves special characters in the command text for the endpoint to decode.
 
-The Rate Level menu provides these selections:
+## Available tools
 
-- **Difficulty:** Auto, Easy, Normal, Hard, Harder, Insane, Easy Demon, Medium Demon, Hard Demon, Insane Demon, Extreme Demon
-- **Feature tier:** Nofeature, Feature, Epic, Legendary, Mythic
-- **Stars:** 1–10
+Open the Door Utils button from a level's info page:
 
-The rating command is sent in this format:
+- **Rate Level** — choose a difficulty, feature tier, and star count.
+- **Set as Daily**
+- **Set as Weekly**
+- **Set as Event Level**
+- **Set Copy**
+- **GDPS Admin** (shown on level ID 1) — add moderators and change usernames or passwords.
 
-```
-!rate <difficulty> <tier> <stars>
-```
+The following commands include the selected level's ID: `!setdaily`, `!setweekly`, `!setevent`, `!hype`, `!unhype`, `!setstars`, `!hide`, `!show`, `!send`, `!crp`, `!rate`, and `!unrate`.
 
-The commands are submitted as level comments for Door GDPS's custom command system. This mod is tailored to Door GDPS and is not intended to promise compatibility with other GDPS servers.
+Server-wide commands such as `!enablelogs`, `!mappack`, `!addmod`, `!deleteaccount`, and `!changeusername` omit `levelID` when sent through the endpoint.
 
 ## Requirements
 
@@ -35,12 +33,10 @@ The commands are submitted as level comments for Door GDPS's custom command syst
 
 ## Build
 
-Configure the Geode SDK (such as by setting the `GEODE_SDK` environment variable), then run:
+Configure the Geode SDK (for example, by setting `GEODE_SDK`), then run:
 
 ```sh
 geode build
 ```
 
-## Important note
-
-The mod displays a client-side confirmation after submitting a command. That confirmation does not independently verify that Door GDPS processed the command successfully.
+The UI reports success only when the endpoint responds with exactly `1`; a failure response or network error is shown as a rejection.
