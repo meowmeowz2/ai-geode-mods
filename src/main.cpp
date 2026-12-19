@@ -356,7 +356,84 @@ namespace {
 
     class SentLevelsPopup : public Popup {
         geode::TextInput* m_id = nullptr;
-        CCLabelBMFont* m_output = nullptr;
+        CCNode* m_rows = nullptr;
+
+        static std::string field(matjson::Value const& item, char const* key) {
+            auto value = item.get(key);
+            if (value.isString()) return value.asString().unwrapOr("");
+            if (value.isNumber()) return std::to_string(value.asInt().unwrapOr(0));
+            return "-";
+        }
+
+        static CCSprite* makeIcon(char const* frame, float scale = 0.45f) {
+            auto icon = CCSprite::createWithSpriteFrameName(frame);
+            if (icon) icon->setScale(scale);
+            return icon;
+        }
+
+        void clearRows() {
+            if (m_rows) m_rows->removeAllChildrenWithCleanup(true);
+        }
+
+        void addSuggestion(matjson::Value const& item, int index) {
+            auto username = field(item, "username");
+            auto difficulty = field(item, "difficulty");
+            auto stars = field(item, "stars");
+            auto tier = field(item, "tier");
+            auto status = field(item, "status");
+
+            auto row = CCNode::create();
+            row->setContentSize({320.f, 42.f});
+            row->setPosition({0.f, 105.f - index * 45.f});
+            m_rows->addChild(row);
+
+            int diff = 0;
+            auto d = difficulty;
+            std::transform(d.begin(), d.end(), d.begin(), [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
+            if (d == "easy") diff = 1;
+            else if (d == "normal") diff = 2;
+            else if (d == "hard") diff = 3;
+            else if (d == "harder") diff = 4;
+            else if (d == "insane") diff = 5;
+            else if (d.find("demon") != std::string::npos) diff = 6;
+
+            char difficultyFrame[64];
+            std::snprintf(difficultyFrame, sizeof(difficultyFrame), "difficulty_%02d_btn_001.png", diff);
+            auto difficultyIcon = makeIcon(difficultyFrame, .42f);
+            if (difficultyIcon) {
+                difficultyIcon->setPosition({18.f, 23.f});
+                row->addChild(difficultyIcon);
+            }
+
+            auto tierLower = tier;
+            std::transform(tierLower.begin(), tierLower.end(), tierLower.begin(), [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
+            char const* tierFrame = nullptr;
+            if (tierLower.find("mythic") != std::string::npos) tierFrame = "GJ_mythicIcon_001.png";
+            else if (tierLower.find("legendary") != std::string::npos) tierFrame = "GJ_legendaryIcon_001.png";
+            else if (tierLower.find("epic") != std::string::npos) tierFrame = "GJ_epicIcon_001.png";
+            else if (tierLower.find("feature") != std::string::npos) tierFrame = "GJ_featuredIcon_001.png";
+            auto tierIcon = tierFrame ? makeIcon(tierFrame, .38f) : nullptr;
+            if (tierIcon) {
+                tierIcon->setPosition({48.f, 23.f});
+                row->addChild(tierIcon);
+            }
+
+            auto starIcon = makeIcon("GJ_starsIcon_001.png", .35f);
+            if (starIcon) {
+                starIcon->setPosition({80.f, 23.f});
+                row->addChild(starIcon);
+            }
+
+            auto label = CCLabelBMFont::create(
+                (username + "  " + stars + "★  " + tier + "  [" + status + "]").c_str(),
+                "chatFont.fnt"
+            );
+            label->setAnchorPoint({0.f, .5f});
+            label->setPosition({98.f, 23.f});
+            label->setScale(.42f);
+            row->addChild(label);
+        }
+
     protected:
         bool init(GJGameLevel* level) {
             if (!Popup::init(360.f, 270.f)) return false;
@@ -367,53 +444,89 @@ namespace {
             m_id->setPosition({180.f, 215.f});
             if (level && level->m_levelID > 0) m_id->setString(std::to_string(level->m_levelID));
             m_mainLayer->addChild(m_id);
-            auto menu = CCMenu::create(); menu->setPosition({0, 0}); m_mainLayer->addChild(menu);
-            auto load = CCMenuItemSpriteExtra::create(ButtonSprite::create("Load Sends", "bigFont.fnt", "GJ_button_01.png", .7f), this, menu_selector(SentLevelsPopup::onLoad));
-            load->setPosition({180.f, 175.f}); menu->addChild(load);
-            m_output = CCLabelBMFont::create("Enter a level ID and load its sends.", "chatFont.fnt");
-            m_output->setAnchorPoint({0.5f, 1.f}); m_output->setPosition({180.f, 145.f});
-            m_output->setWidth(320.f); m_output->setScale(.55f); m_mainLayer->addChild(m_output);
+
+            auto menu = CCMenu::create();
+            menu->setPosition({0, 0});
+            m_mainLayer->addChild(menu);
+            auto load = CCMenuItemSpriteExtra::create(
+                ButtonSprite::create("Load Sends", "bigFont.fnt", "GJ_button_01.png", .7f),
+                this, menu_selector(SentLevelsPopup::onLoad)
+            );
+            load->setPosition({180.f, 175.f});
+            menu->addChild(load);
+
+            m_rows = CCNode::create();
+            m_rows->setPosition({20.f, 0.f});
+            m_mainLayer->addChild(m_rows);
             return true;
         }
+
     public:
         static SentLevelsPopup* create(GJGameLevel* level) {
             auto ret = new SentLevelsPopup();
             if (ret && ret->init(level)) { ret->autorelease(); return ret; }
-            CC_SAFE_DELETE(ret); return nullptr;
+            CC_SAFE_DELETE(ret);
+            return nullptr;
         }
+
         void onLoad(CCObject*) {
             auto account = GJAccountManager::sharedState();
             if (!account || account->m_accountID <= 0 || account->m_GJP2.empty()) {
-                FLAlertLayer::create("Sent Levels", "Log in to your GDPS account first.", "OK")->show(); return;
+                FLAlertLayer::create("Sent Levels", "Log in to your GDPS account first.", "OK")->show();
+                return;
             }
             auto id = m_id->getString();
-            if (id.empty()) { FLAlertLayer::create("Sent Levels", "Enter a level ID.", "OK")->show(); return; }
+            if (id.empty()) {
+                FLAlertLayer::create("Sent Levels", "Enter a level ID.", "OK")->show();
+                return;
+            }
             auto endpoint = Mod::get()->getSettingValue<std::string>("admin-endpoint");
             auto at = endpoint.rfind("adminCommands.php");
-            if (at == std::string::npos) { FLAlertLayer::create("Sent Levels", "The admin endpoint must end in adminCommands.php.", "OK")->show(); return; }
+            if (at == std::string::npos) {
+                FLAlertLayer::create("Sent Levels", "The admin endpoint must end in adminCommands.php.", "OK")->show();
+                return;
+            }
             endpoint.replace(at, 17, "sent.php");
-            std::string body = "levelID=" + urlEncode(id) + "&accountID=" + urlEncode(std::to_string(account->m_accountID)) + "&gjp2=" + urlEncode(account->m_GJP2) + "&format=json";
+            std::string body = "levelID=" + urlEncode(id) +
+                "&accountID=" + urlEncode(std::to_string(account->m_accountID)) +
+                "&gjp2=" + urlEncode(account->m_GJP2) + "&format=json";
             auto request = web::WebRequest();
             request.header("Content-Type", "application/x-www-form-urlencoded");
             request.userAgent("GDPS-Utils/1.0");
             request.bodyString(body);
-            m_output->setString("Loading...");
+            clearRows();
+
             async::spawn(request.post(endpoint), [self = Ref<SentLevelsPopup>(this)](web::WebResponse response) {
                 if (!self) return;
                 auto raw = response.string().unwrapOr("");
-                if (!response.ok()) { self->m_output->setString("Request failed. Check staff login and endpoint."); return; }
+                if (!response.ok()) {
+                    FLAlertLayer::create("Sent Levels", raw == "-1" ? "Login failed or account is not staff (403)." : "Request failed. Check staff login and endpoint.", "OK")->show();
+                    return;
+                }
                 auto parsed = matjson::parse(raw);
-                if (!parsed.isOk()) { self->m_output->setString(raw == "-1" ? "Login failed or account is not staff." : "Invalid JSON response."); return; }
+                if (!parsed.isOk()) {
+                    FLAlertLayer::create("Sent Levels", "Invalid JSON response from sent.php.", "OK")->show();
+                    return;
+                }
                 auto json = parsed.unwrap();
                 auto list = json.get("suggestions");
-                std::string out = "Sent level suggestions:\\n";
-                if (!list.isArray() || list.size() == 0) out += "No sends found.";
-                else for (auto const& item : list) {
-                    auto field = [&item](char const* key) { auto v = item.get(key); return v.isString() ? v.asString().unwrapOr("") : v.dump(); };
-                    out += field("username") + " | " + field("difficulty") + " | " + field("stars") + " stars | Tier " + field("tier") + " | " + field("status") + " | " + field("sent_at") + "\\n";
+                if (!list.isArray() || list.size() == 0) {
+                    auto empty = CCLabelBMFont::create("No sends found.", "chatFont.fnt");
+                    empty->setPosition({160.f, 110.f});
+                    self->m_rows->addChild(empty);
+                    return;
                 }
-                out += "\\nCancel sends on the sent.php web page.";
-                self->m_output->setString(out.c_str());
+                int index = 0;
+                for (auto const& item : list) {
+                    if (index >= 4) break;
+                    self->addSuggestion(item, index++);
+                }
+                if (list.size() > 4) {
+                    auto more = CCLabelBMFont::create("More results available on sent.php", "chatFont.fnt");
+                    more->setPosition({160.f, -72.f});
+                    more->setScale(.45f);
+                    self->m_rows->addChild(more);
+                }
             });
         }
     };
@@ -455,7 +568,9 @@ namespace {
 
             auto event = makeButton("Set as Event Level", menu_selector(DoorUtilsPopup::onEvent));
             event->setPosition({size.width / 2, size.height - 205.f});
-            menu->addChild(event);\n\n            auto sent = makeButton("View Sent Levels", menu_selector(DoorUtilsPopup::onSent));\n            sent->setPosition({size.width / 2, size.height - 245.f});\n            menu->addChild(sent);
+            menu->addChild(event);
+
+            auto sent = makeButton("View Sent Levels", menu_selector(DoorUtilsPopup::onSent));\n            sent->setPosition({size.width / 2, size.height - 245.f});\n            menu->addChild(sent);
 
             return true;
         }
