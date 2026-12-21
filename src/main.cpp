@@ -383,6 +383,7 @@ namespace {
             auto stars = field(item, "stars");
             auto tier = field(item, "tier");
             auto status = field(item, "status");
+            auto suggestionID = field(item, "suggestion_id");
 
             auto row = CCNode::create();
             row->setContentSize({320.f, 42.f});
@@ -421,8 +422,26 @@ namespace {
             );
             label->setAnchorPoint({0.f, .5f});
             label->setPosition({98.f, 23.f});
-            label->setScale(.42f);
+            label->setScale(.38f);
             row->addChild(label);
+
+            // The cancel endpoint identifies a send by suggestion_id.
+            try {
+                auto numericID = std::stoi(suggestionID);
+                auto cancel = CCMenuItemSpriteExtra::create(
+                    ButtonSprite::create("Dismiss", "bigFont.fnt", "GJ_button_06.png", .42f),
+                    this,
+                    menu_selector(SentLevelsPopup::onCancel)
+                );
+                cancel->setTag(numericID);
+                auto cancelMenu = CCMenu::create();
+                cancelMenu->setPosition({0.f, 0.f});
+                cancel->setPosition({292.f, 23.f});
+                cancelMenu->addChild(cancel);
+                row->addChild(cancelMenu);
+            } catch (...) {
+                log::warn("Sent Levels: invalid suggestion_id '{}'", suggestionID);
+            }
         }
 
     protected:
@@ -466,6 +485,50 @@ namespace {
             if (ret && ret->init(level)) { ret->autorelease(); return ret; }
             CC_SAFE_DELETE(ret);
             return nullptr;
+        }
+
+        void onCancel(CCObject* sender) {
+            auto account = GJAccountManager::sharedState();
+            if (!account || account->m_accountID <= 0 || account->m_GJP2.empty()) {
+                FLAlertLayer::create("Sent Levels", "Log in to your GDPS account first.", "OK")->show();
+                return;
+            }
+            auto id = m_id->getString();
+            if (id.empty() || sender->getTag() <= 0) {
+                FLAlertLayer::create("Sent Levels", "Missing level ID or suggestion ID.", "OK")->show();
+                return;
+            }
+
+            auto endpoint = Mod::get()->getSettingValue<std::string>("admin-endpoint");
+            auto at = endpoint.rfind("adminCommands.php");
+            if (at == std::string::npos) {
+                FLAlertLayer::create("Sent Levels", "The admin endpoint must end in adminCommands.php.", "OK")->show();
+                return;
+            }
+            endpoint.replace(at, 17, "sent.php");
+
+            std::string body = "levelID=" + urlEncode(id) +
+                "&accountID=" + urlEncode(std::to_string(account->m_accountID)) +
+                "&gjp2=" + urlEncode(account->m_GJP2) +
+                "&format=json&cancel=" + urlEncode(std::to_string(sender->getTag()));
+
+            auto request = web::WebRequest();
+            request.header("Content-Type", "application/x-www-form-urlencoded");
+            request.userAgent("GDPS-Utils/1.0");
+            request.bodyString(body);
+
+            async::spawn(request.post(endpoint), [self = Ref<SentLevelsPopup>(this)](web::WebResponse response) {
+                if (!self) return;
+                auto result = response.string().unwrapOr("");
+                if (response.ok() && (result == "1" || result == "{\"success\":true}")) {
+                    FLAlertLayer::create("Sent Levels", "Send dismissed.", "OK")->show();
+                    self->onLoad(nullptr);
+                } else {
+                    FLAlertLayer::create("Sent Levels",
+                        "Could not dismiss this send. Response: " +
+                        (result.empty() ? std::string("No response") : result), "OK")->show();
+                }
+            });
         }
 
         void onLoad(CCObject*) {
