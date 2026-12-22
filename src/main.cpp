@@ -318,43 +318,111 @@ namespace {
     };
 
     class MappackPopup : public Popup {
-        geode::TextInput* m_commandInput = nullptr;
+        geode::TextInput* m_packName = nullptr;
+        geode::TextInput* m_value = nullptr;
+        geode::TextInput* m_level1 = nullptr;
+        geode::TextInput* m_level2 = nullptr;
+        geode::TextInput* m_level3 = nullptr;
+        ButtonSprite* m_actionSprite = nullptr;
+        ButtonSprite* m_difficultySprite = nullptr;
+        size_t m_action = 0;
+        size_t m_difficulty = 0;
+
+        std::vector<std::string> m_actions = {
+            "Add Pack", "Set Pack Levels", "Add Level", "Remove Level",
+            "Set Difficulty", "Set Stars", "Set Coins", "Set Color",
+            "Set Bar Color", "Rename Pack", "Remove Pack"
+        };
+        std::vector<std::string> m_difficulties = {
+            "auto", "easy", "normal", "hard", "harder", "insane",
+            "easy demon", "medium demon", "hard demon", "insane demon", "extreme demon"
+        };
+
+        static std::string quoted(std::string const& value) {
+            return "\"" + value + "\"";
+        }
+
+        void refreshButtons() {
+            m_actionSprite->setString(m_actions[m_action].c_str());
+            m_difficultySprite->setString(("Difficulty: " + m_difficulties[m_difficulty]).c_str());
+            m_difficultySprite->setVisible(m_action == 4);
+        }
+
+        std::string levelList() const {
+            std::string ids;
+            auto add = [&ids](std::string value) {
+                if (value.empty()) return;
+                if (!ids.empty()) ids += ",";
+                ids += value;
+            };
+            add(m_level1->getString());
+            add(m_level2->getString());
+            add(m_level3->getString());
+            return ids;
+        }
 
     protected:
-        bool init(GJGameLevel* level) {
-            if (!Popup::init(320.f, 190.f)) return false;
+        bool init(GJGameLevel*) {
+            if (!Popup::init(360.f, 310.f)) return false;
             this->setTitle("Manage Mappacks");
-
-            auto hint = CCLabelBMFont::create(
-                "Enter an !mappack command (max 3 levels per pack).",
-                "chatFont.fnt"
-            );
-            hint->setPosition({160.f, 137.f});
-            hint->setScale(.48f);
-            m_mainLayer->addChild(hint);
-
-            m_commandInput = geode::TextInput::create(270.f, "!mappack add \"Cool Pack\" 128,129,130");
-            m_commandInput->setPosition({160.f, 95.f});
-            m_mainLayer->addChild(m_commandInput);
 
             auto menu = CCMenu::create();
             menu->setPosition({0.f, 0.f});
             m_mainLayer->addChild(menu);
 
+            m_actionSprite = ButtonSprite::create("Add Pack", "bigFont.fnt", "GJ_button_05.png", .58f);
+            auto action = CCMenuItemSpriteExtra::create(
+                m_actionSprite, this, menu_selector(MappackPopup::onAction)
+            );
+            action->setPosition({180.f, 255.f});
+            menu->addChild(action);
+
+            m_packName = geode::TextInput::create(290.f, "Mappack name");
+            m_packName->setPosition({180.f, 213.f});
+            m_mainLayer->addChild(m_packName);
+
+            m_value = geode::TextInput::create(290.f, "Value / new name / hex color");
+            m_value->setPosition({180.f, 171.f});
+            m_mainLayer->addChild(m_value);
+
+            auto levelHint = CCLabelBMFont::create("Level IDs (up to 3; leave unused boxes empty)", "chatFont.fnt");
+            levelHint->setPosition({180.f, 137.f});
+            levelHint->setScale(.43f);
+            m_mainLayer->addChild(levelHint);
+
+            m_level1 = geode::TextInput::create(88.f, "Level 1");
+            m_level1->setCommonFilter(geode::CommonFilter::Uint);
+            m_level1->setNumericMode(true);
+            m_level1->setPosition({75.f, 111.f});
+            m_mainLayer->addChild(m_level1);
+
+            m_level2 = geode::TextInput::create(88.f, "Level 2");
+            m_level2->setCommonFilter(geode::CommonFilter::Uint);
+            m_level2->setNumericMode(true);
+            m_level2->setPosition({180.f, 111.f});
+            m_mainLayer->addChild(m_level2);
+
+            m_level3 = geode::TextInput::create(88.f, "Level 3");
+            m_level3->setCommonFilter(geode::CommonFilter::Uint);
+            m_level3->setNumericMode(true);
+            m_level3->setPosition({285.f, 111.f});
+            m_mainLayer->addChild(m_level3);
+
+            m_difficultySprite = ButtonSprite::create("Difficulty: auto", "bigFont.fnt", "GJ_button_05.png", .52f);
+            auto difficulty = CCMenuItemSpriteExtra::create(
+                m_difficultySprite, this, menu_selector(MappackPopup::onDifficulty)
+            );
+            difficulty->setPosition({180.f, 73.f});
+            menu->addChild(difficulty);
+
             auto submit = CCMenuItemSpriteExtra::create(
-                ButtonSprite::create("Run Command", "bigFont.fnt", "GJ_button_01.png", .7f),
+                ButtonSprite::create("Apply", "bigFont.fnt", "GJ_button_01.png", .7f),
                 this, menu_selector(MappackPopup::onSubmit)
             );
-            submit->setPosition({160.f, 42.f});
+            submit->setPosition({180.f, 30.f});
             menu->addChild(submit);
 
-            auto examples = CCLabelBMFont::create(
-                "add / levels / addlevel / removelevel / rename / remove",
-                "chatFont.fnt"
-            );
-            examples->setPosition({160.f, 17.f});
-            examples->setScale(.43f);
-            m_mainLayer->addChild(examples);
+            refreshButtons();
             return true;
         }
 
@@ -369,10 +437,88 @@ namespace {
             return nullptr;
         }
 
+        void onAction(CCObject*) {
+            m_action = (m_action + 1) % m_actions.size();
+            refreshButtons();
+        }
+
+        void onDifficulty(CCObject*) {
+            m_difficulty = (m_difficulty + 1) % m_difficulties.size();
+            refreshButtons();
+        }
+
         void onSubmit(CCObject*) {
-            auto command = m_commandInput->getString();
-            if (command.rfind("!mappack ", 0) != 0 || command.size() <= 9) {
-                FLAlertLayer::create("Mappacks", "Enter a command beginning with !mappack.", "OK")->show();
+            auto name = m_packName->getString();
+            auto value = m_value->getString();
+            auto ids = levelList();
+            if (name.empty()) {
+                FLAlertLayer::create("Mappacks", "Enter the mappack name first.", "OK")->show();
+                return;
+            }
+
+            std::string command;
+            switch (m_action) {
+                case 0: // Add Pack
+                    if (ids.empty()) {
+                        FLAlertLayer::create("Mappacks", "Enter at least one level ID.", "OK")->show();
+                        return;
+                    }
+                    command = "!mappack add " + quoted(name) + " " + ids;
+                    break;
+                case 1: // Set Pack Levels
+                    if (ids.empty()) {
+                        FLAlertLayer::create("Mappacks", "Enter at least one level ID.", "OK")->show();
+                        return;
+                    }
+                    command = "!mappack levels " + quoted(name) + " " + ids;
+                    break;
+                case 2: // Add Level
+                    if (m_level1->getString().empty()) {
+                        FLAlertLayer::create("Mappacks", "Enter a level ID in the first box.", "OK")->show();
+                        return;
+                    }
+                    command = "!mappack addlevel " + quoted(name) + " " + m_level1->getString();
+                    break;
+                case 3: // Remove Level
+                    if (m_level1->getString().empty()) {
+                        FLAlertLayer::create("Mappacks", "Enter a level ID in the first box.", "OK")->show();
+                        return;
+                    }
+                    command = "!mappack removelevel " + quoted(name) + " " + m_level1->getString();
+                    break;
+                case 4:
+                    command = "!mappack difficulty " + quoted(name) + " " + m_difficulties[m_difficulty];
+                    break;
+                case 5:
+                    if (value.empty()) break;
+                    command = "!mappack stars " + quoted(name) + " " + value;
+                    break;
+                case 6:
+                    if (value.empty()) break;
+                    command = "!mappack coins " + quoted(name) + " " + value;
+                    break;
+                case 7:
+                    if (value.empty()) break;
+                    command = "!mappack color " + quoted(name) + " " + value;
+                    break;
+                case 8:
+                    if (value.empty()) break;
+                    command = "!mappack barcolor " + quoted(name) + " " + value;
+                    break;
+                case 9:
+                    if (value.empty()) {
+                        FLAlertLayer::create("Mappacks", "Enter the new mappack name in the value box.", "OK")->show();
+                        return;
+                    }
+                    command = "!mappack rename " + quoted(name) + " " + quoted(value);
+                    break;
+                case 10:
+                    command = "!mappack remove " + quoted(name);
+                    break;
+            }
+
+            if (command.empty()) {
+                FLAlertLayer::create("Mappacks", "Enter a value for this action.", "OK")->show();
                 return;
             }
             // Mappack commands are server-wide and are sent without a levelID.
