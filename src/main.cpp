@@ -672,7 +672,7 @@ namespace {
 
     protected:
         bool init(GJGameLevel* level) {
-            if (!Popup::init(280.f, 370.f)) return false;
+            if (!Popup::init(280.f, 330.f)) return false;
             m_level = level;
             this->setTitle("Door Utils");
             auto size = m_mainLayer->getContentSize();
@@ -708,10 +708,6 @@ namespace {
             auto sent = makeButton("View Sent Levels", menu_selector(DoorUtilsPopup::onSent));
             sent->setPosition({size.width / 2, size.height - 285.f});
             menu->addChild(sent);
-
-            auto mappacks = makeButton("Mappacks", menu_selector(DoorUtilsPopup::onMappacks));
-            mappacks->setPosition({size.width / 2, size.height - 325.f});
-            menu->addChild(mappacks);
 
             return true;
         }
@@ -751,9 +747,6 @@ namespace {
         }
         void onSent(CCObject*) {
             SentLevelsPopup::create(m_level)->show();
-        }
-        void onMappacks(CCObject*) {
-            MappackPopup::create(m_level)->show();
         }
     };
 }
@@ -798,6 +791,33 @@ class $modify(DoorLevelInfoLayer, LevelInfoLayer) {
             return;
         }
         DoorUtilsPopup::create(m_level)->show();
+    }
+};
+
+
+class $modify(DoorMapPackSelectLayer, MapPackSelectLayer) {
+    bool init() {
+        if (!MapPackSelectLayer::init()) return false;
+        if (!config::isEnabled()) return true;
+
+        auto menu = CCMenu::create();
+        menu->setPosition({0.f, 0.f});
+        menu->setID("door-gdps-mappacks-menu");
+
+        auto button = CCMenuItemSpriteExtra::create(
+            ButtonSprite::create("Manage Mappacks", "bigFont.fnt", "GJ_button_01.png", .65f),
+            this,
+            menu_selector(DoorMapPackSelectLayer::onManageMappacks)
+        );
+        button->setPosition({winSize.width / 2.f, 34.f});
+        menu->addChild(button);
+        this->addChild(menu, 100);
+
+        return true;
+    }
+
+    void onManageMappacks(CCObject*) {
+        MappackPopup::create(nullptr)->show();
     }
 };
 
