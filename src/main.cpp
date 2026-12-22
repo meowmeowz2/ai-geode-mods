@@ -312,6 +312,70 @@ namespace {
         }
     };
 
+    class MappackPopup : public Popup {
+        geode::TextInput* m_commandInput = nullptr;
+
+    protected:
+        bool init(GJGameLevel* level) {
+            if (!Popup::init(320.f, 190.f)) return false;
+            this->setTitle("Manage Mappacks");
+
+            auto hint = CCLabelBMFont::create(
+                "Enter an !mappack command (max 3 levels per pack).",
+                "chatFont.fnt"
+            );
+            hint->setPosition({160.f, 137.f});
+            hint->setScale(.48f);
+            m_mainLayer->addChild(hint);
+
+            m_commandInput = geode::TextInput::create(270.f, '!mappack add "Cool Pack" 128,129,130');
+            m_commandInput->setPosition({160.f, 95.f});
+            m_mainLayer->addChild(m_commandInput);
+
+            auto menu = CCMenu::create();
+            menu->setPosition({0.f, 0.f});
+            m_mainLayer->addChild(menu);
+
+            auto submit = CCMenuItemSpriteExtra::create(
+                ButtonSprite::create("Run Command", "bigFont.fnt", "GJ_button_01.png", .7f),
+                this, menu_selector(MappackPopup::onSubmit)
+            );
+            submit->setPosition({160.f, 42.f});
+            menu->addChild(submit);
+
+            auto examples = CCLabelBMFont::create(
+                "add / levels / addlevel / removelevel / rename / remove",
+                "chatFont.fnt"
+            );
+            examples->setPosition({160.f, 17.f});
+            examples->setScale(.43f);
+            m_mainLayer->addChild(examples);
+            return true;
+        }
+
+    public:
+        static MappackPopup* create(GJGameLevel* level) {
+            auto ret = new MappackPopup();
+            if (ret && ret->init(level)) {
+                ret->autorelease();
+                return ret;
+            }
+            CC_SAFE_DELETE(ret);
+            return nullptr;
+        }
+
+        void onSubmit(CCObject*) {
+            auto command = m_commandInput->getString();
+            if (command.rfind("!mappack ", 0) != 0 || command.size() <= 9) {
+                FLAlertLayer::create("Mappacks", "Enter a command beginning with !mappack.", "OK")->show();
+                return;
+            }
+            // Mappack commands are server-wide and are sent without a levelID.
+            postCommand(nullptr, command);
+            this->onClose(nullptr);
+        }
+    };
+
     class AdminPopup : public Popup {
         GJGameLevel* m_level = nullptr;
         size_t m_role = 0;
@@ -335,6 +399,8 @@ namespace {
             changeUser->setPosition({150.f, 20.f}); menu->addChild(changeUser);
             auto changePass = CCMenuItemSpriteExtra::create(ButtonSprite::create("Change Password", "bigFont.fnt", "GJ_button_01.png", .65f), this, menu_selector(AdminPopup::onChangePassword));
             changePass->setPosition({150.f, -20.f}); menu->addChild(changePass);
+            auto mappacks = CCMenuItemSpriteExtra::create(ButtonSprite::create("Manage Mappacks", "bigFont.fnt", "GJ_button_01.png", .65f), this, menu_selector(AdminPopup::onMappacks));
+            mappacks->setPosition({150.f, -60.f}); menu->addChild(mappacks);
             return true;
         }
     public:
@@ -351,6 +417,7 @@ namespace {
         }
         void onChangeUsername(CCObject*) { UsernameChangePopup::create(m_level)->show(); }
         void onChangePassword(CCObject*) { PasswordChangePopup::create(m_level)->show(); }
+        void onMappacks(CCObject*) { MappackPopup::create(m_level)->show(); }
     };
 
 
