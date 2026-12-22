@@ -332,7 +332,7 @@ namespace {
             hint->setScale(.48f);
             m_mainLayer->addChild(hint);
 
-            m_commandInput = geode::TextInput::create(270.f, '!mappack add "Cool Pack" 128,129,130');
+            m_commandInput = geode::TextInput::create(270.f, "!mappack add \"Cool Pack\" 128,129,130");
             m_commandInput->setPosition({160.f, 95.f});
             m_mainLayer->addChild(m_commandInput);
 
@@ -795,10 +795,13 @@ class $modify(DoorLevelInfoLayer, LevelInfoLayer) {
 };
 
 
-class $modify(DoorMapPackSelectLayer, MapPackSelectLayer) {
-    bool init() {
-        if (!MapPackSelectLayer::init()) return false;
-        if (!config::isEnabled()) return true;
+class $modify(DoorLevelBrowserLayer, LevelBrowserLayer) {
+    bool init(GJSearchObject* object) {
+        if (!LevelBrowserLayer::init(object)) return false;
+        if (!config::isEnabled() || !object) return true;
+
+        // The Map Packs browser uses the map-pack search type.
+        if (object->m_searchType != SearchType::MapPack) return true;
 
         auto menu = CCMenu::create();
         menu->setPosition({0.f, 0.f});
@@ -807,9 +810,10 @@ class $modify(DoorMapPackSelectLayer, MapPackSelectLayer) {
         auto button = CCMenuItemSpriteExtra::create(
             ButtonSprite::create("Manage Mappacks", "bigFont.fnt", "GJ_button_01.png", .65f),
             this,
-            menu_selector(DoorMapPackSelectLayer::onManageMappacks)
+            menu_selector(DoorLevelBrowserLayer::onManageMappacks)
         );
-        button->setPosition({winSize.width / 2.f, 34.f});
+        auto size = CCDirector::sharedDirector()->getWinSize();
+        button->setPosition({size.width / 2.f, 34.f});
         menu->addChild(button);
         this->addChild(menu, 100);
 
