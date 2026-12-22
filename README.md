@@ -27,7 +27,7 @@ Server-wide commands such as `!enablelogs`, `!mappack`, `!addmod`, `!deleteaccou
 
 ### Mappack commands
 
-Open **GDPS Admin → Manage Mappacks** on level ID 1 and enter a command beginning with `!mappack`. Commands are sent directly to `adminCommands.php` without a `levelID`.
+Open **Door Utils → Mappacks** from any level info page and enter a command beginning with `!mappack`. The server still enforces the RobTop-only permission. Commands are sent directly to `adminCommands.php` without a `levelID`.
 
 Supported command forms include:
 
