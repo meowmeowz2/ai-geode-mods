@@ -604,7 +604,7 @@ namespace {
 
     protected:
         bool init(GJGameLevel* level) {
-            if (!Popup::init(280.f, 290.f)) return false;
+            if (!Popup::init(280.f, 330.f)) return false;
             m_level = level;
             this->setTitle("Door Utils");
             auto size = m_mainLayer->getContentSize();
@@ -617,24 +617,28 @@ namespace {
             rate->setPosition({size.width / 2, size.height - 45.f});
             menu->addChild(rate);
 
+            auto unrate = makeButton("Unrate Level", menu_selector(DoorUtilsPopup::onUnrate));
+            unrate->setPosition({size.width / 2, size.height - 85.f});
+            menu->addChild(unrate);
+
             auto copy = makeButton("Set Copy", menu_selector(DoorUtilsPopup::onCopy));
-            copy->setPosition({size.width / 2, size.height - 85.f});
+            copy->setPosition({size.width / 2, size.height - 125.f});
             menu->addChild(copy);
 
             auto daily = makeButton("Set as Daily", menu_selector(DoorUtilsPopup::onDaily));
-            daily->setPosition({size.width / 2, size.height - 125.f});
+            daily->setPosition({size.width / 2, size.height - 165.f});
             menu->addChild(daily);
 
             auto weekly = makeButton("Set as Weekly", menu_selector(DoorUtilsPopup::onWeekly));
-            weekly->setPosition({size.width / 2, size.height - 165.f});
+            weekly->setPosition({size.width / 2, size.height - 205.f});
             menu->addChild(weekly);
 
             auto event = makeButton("Set as Event Level", menu_selector(DoorUtilsPopup::onEvent));
-            event->setPosition({size.width / 2, size.height - 205.f});
+            event->setPosition({size.width / 2, size.height - 245.f});
             menu->addChild(event);
 
             auto sent = makeButton("View Sent Levels", menu_selector(DoorUtilsPopup::onSent));
-            sent->setPosition({size.width / 2, size.height - 245.f});
+            sent->setPosition({size.width / 2, size.height - 285.f});
             menu->addChild(sent);
 
             return true;
@@ -653,6 +657,10 @@ namespace {
 
         void onRate(CCObject*) {
             RatePopup::create(m_level)->show();
+        }
+        void onUnrate(CCObject*) {
+            postCommand(m_level, "!unrate");
+            this->onClose(nullptr);
         }
         void onCopy(CCObject*) {
             CopyPopup::create(m_level)->show();
