@@ -67,6 +67,10 @@ namespace {
 
         async::spawn(request.post(endpoint), [](web::WebResponse response) {
             auto result = response.string().unwrapOr("");
+            while (!result.empty() && std::isspace(static_cast<unsigned char>(result.back()))) result.pop_back();
+            auto first = result.find_first_not_of(" \t\r\n");
+            if (first != std::string::npos) result.erase(0, first);
+            else result.clear();
             if (response.ok() && result == "1") {
                 FLAlertLayer::create("GDPS Admin", "Command accepted by the server.", "OK")->show();
             } else {
@@ -399,8 +403,6 @@ namespace {
             changeUser->setPosition({150.f, 20.f}); menu->addChild(changeUser);
             auto changePass = CCMenuItemSpriteExtra::create(ButtonSprite::create("Change Password", "bigFont.fnt", "GJ_button_01.png", .65f), this, menu_selector(AdminPopup::onChangePassword));
             changePass->setPosition({150.f, -20.f}); menu->addChild(changePass);
-            auto mappacks = CCMenuItemSpriteExtra::create(ButtonSprite::create("Manage Mappacks", "bigFont.fnt", "GJ_button_01.png", .65f), this, menu_selector(AdminPopup::onMappacks));
-            mappacks->setPosition({150.f, -60.f}); menu->addChild(mappacks);
             return true;
         }
     public:
@@ -417,7 +419,6 @@ namespace {
         }
         void onChangeUsername(CCObject*) { UsernameChangePopup::create(m_level)->show(); }
         void onChangePassword(CCObject*) { PasswordChangePopup::create(m_level)->show(); }
-        void onMappacks(CCObject*) { MappackPopup::create(m_level)->show(); }
     };
 
 
@@ -671,7 +672,7 @@ namespace {
 
     protected:
         bool init(GJGameLevel* level) {
-            if (!Popup::init(280.f, 330.f)) return false;
+            if (!Popup::init(280.f, 370.f)) return false;
             m_level = level;
             this->setTitle("Door Utils");
             auto size = m_mainLayer->getContentSize();
@@ -707,6 +708,10 @@ namespace {
             auto sent = makeButton("View Sent Levels", menu_selector(DoorUtilsPopup::onSent));
             sent->setPosition({size.width / 2, size.height - 285.f});
             menu->addChild(sent);
+
+            auto mappacks = makeButton("Mappacks", menu_selector(DoorUtilsPopup::onMappacks));
+            mappacks->setPosition({size.width / 2, size.height - 325.f});
+            menu->addChild(mappacks);
 
             return true;
         }
@@ -746,6 +751,9 @@ namespace {
         }
         void onSent(CCObject*) {
             SentLevelsPopup::create(m_level)->show();
+        }
+        void onMappacks(CCObject*) {
+            MappackPopup::create(m_level)->show();
         }
     };
 }
