@@ -6,10 +6,10 @@
     "mac": "2.2091",
     "ios": "2.2091"
   },
-  "id": "meowmeowz2.gdos",
+  "id": "ai.gdos",
   "name": "GDOS",
   "version": "v0.1.0",
-  "developer": "meowmeowz2",
+  "developer": "ai",
   "description": "A desktop-style operating system environment inside Geometry Dash.",
   "settings": {}
 }
