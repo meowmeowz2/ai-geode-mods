@@ -1,9 +1,10 @@
 #include <Geode/Geode.hpp>
+#include <Geode/modify/MenuLayer.hpp>
 
 using namespace geode::prelude;
 
 // First GDOS prototype: a compact desktop-style launcher popup.
-class GDOSDesktop : public geode::Popup<> {
+class GDOSDesktop : public geode::Popup {
 protected:
     bool init() override {
         if (!Popup::init(360.f, 220.f)) return false;
@@ -15,7 +16,7 @@ protected:
         auto subtitle = CCLabelBMFont::create("GEOMETRY DASH OPERATING SYSTEM", "goldFont.fnt");
         subtitle->setScale(.42f);
         subtitle->setPosition({winSize.width / 2.f, winSize.height - 48.f});
-        this->addChild(subtitle);
+        m_mainLayer->addChild(subtitle);
 
         // Desktop panel
         auto panel = CCScale9Sprite::create("square02_001.png");
@@ -23,7 +24,7 @@ protected:
         panel->setOpacity(210);
         panel->setContentSize({winSize.width - 34.f, 118.f});
         panel->setPosition({winSize.width / 2.f, winSize.height / 2.f - 13.f});
-        this->addChild(panel);
+        m_mainLayer->addChild(panel);
 
         const char* apps[] = {"Explorer", "Mod Manager", "Terminal", "Settings"};
         const float xPositions[] = {62.f, 140.f, 220.f, 298.f};
@@ -32,12 +33,12 @@ protected:
             auto icon = CCLabelBMFont::create("[ ]", "bigFont.fnt");
             icon->setScale(.72f);
             icon->setPosition({xPositions[i], winSize.height / 2.f + 13.f});
-            this->addChild(icon);
+            m_mainLayer->addChild(icon);
 
             auto label = CCLabelBMFont::create(apps[i], "bigFont.fnt");
             label->setScale(.34f);
             label->setPosition({xPositions[i], winSize.height / 2.f - 17.f});
-            this->addChild(label);
+            m_mainLayer->addChild(label);
         }
 
         auto taskbar = CCScale9Sprite::create("square02_001.png");
@@ -45,12 +46,12 @@ protected:
         taskbar->setOpacity(230);
         taskbar->setContentSize({winSize.width - 34.f, 22.f});
         taskbar->setPosition({winSize.width / 2.f, 24.f});
-        this->addChild(taskbar);
+        m_mainLayer->addChild(taskbar);
 
         auto start = CCLabelBMFont::create("GDOS  |  Desktop  |  v0.1", "bigFont.fnt");
         start->setScale(.38f);
         start->setPosition(taskbar->getPosition());
-        this->addChild(start);
+        m_mainLayer->addChild(start);
 
         return true;
     }
@@ -87,7 +88,7 @@ $modify(GDOSMenuLayer, MenuLayer) {
 
         auto winSize = CCDirector::sharedDirector()->getWinSize();
         button->setPosition({winSize.width - 42.f, 32.f});
-        this->addChild(menu, 100);
+        m_mainLayer->addChild(menu, 100);
 
         return true;
     }
