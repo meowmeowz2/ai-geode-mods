@@ -94,14 +94,14 @@ namespace {
     };
 }
 
-$modify(CubeClickerMenuLayer, MenuLayer) {
+$modify(MenuLayer) {
     bool init() {
         if (!MenuLayer::init()) return false;
 
         auto label = CCLabelBMFont::create("CUBE CLICKER", "goldFont.fnt");
         label->setScale(0.45f);
         auto button = CCMenuItemSpriteExtra::create(
-            label, this, menu_selector(CubeClickerMenuLayer::onCubeClick)
+            label, this, menu_selector(MenuLayer::onCubeClick)
         );
 
         auto menu = CCMenu::create();
