@@ -68,7 +68,7 @@ public:
     }
 };
 
-$modify(GDOSMenuLayer, MenuLayer) {
+class $modify(GDOSMenuLayer, MenuLayer) {
     bool init() {
         if (!MenuLayer::init()) return false;
 
@@ -88,7 +88,7 @@ $modify(GDOSMenuLayer, MenuLayer) {
 
         auto winSize = CCDirector::sharedDirector()->getWinSize();
         button->setPosition({winSize.width - 42.f, 32.f});
-        m_mainLayer->addChild(menu, 100);
+        this->addChild(menu, 100);
 
         return true;
     }
