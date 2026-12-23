@@ -72,7 +72,8 @@ namespace {
 
             // Render the currently selected cube with the player colors.
             auto gm = GameManager::sharedState();
-            auto playerIcon = SimplePlayer::create(gm->m_playerFrame);
+            auto playerIcon = SimplePlayer::create(1);
+            playerIcon->updatePlayerFrame(gm->m_playerFrame, IconType::Cube);
             playerIcon->setColor(gm->colorForIdx(gm->m_playerColor));
             playerIcon->setSecondColor(gm->colorForIdx(gm->m_playerColor2));
             CCNode* cubeSprite = playerIcon;
@@ -81,6 +82,7 @@ namespace {
                 cubeSprite, this, menu_selector(CubeClickerLayer::onClick)
             );
             cubeButton->setPosition({winSize.width / 2, winSize.height * 0.43f});
+            cubeButton->setContentSize({90, 90});
 
             auto menu = CCMenu::create();
             menu->setPosition({0, 0});
