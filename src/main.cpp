@@ -45,6 +45,15 @@ namespace {
 
             setID("cube-clicker-layer");
 
+            // Dark blue background with a teal accent band.
+            auto background = CCLayerColor::create({20, 28, 58, 255});
+            background->setContentSize(winSize);
+            addChild(background, -10);
+            auto accent = CCLayerColor::create({25, 70, 105, 90});
+            accent->setContentSize({winSize.width, winSize.height * 0.34f});
+            accent->setPosition({0, winSize.height * 0.33f});
+            addChild(accent, -9);
+
             auto title = CCLabelBMFont::create("CUBE CLICKER", "bigFont.fnt");
             title->setPosition({winSize.width / 2, winSize.height - 45});
             title->setScale(0.7f);
@@ -61,8 +70,12 @@ namespace {
             hint->setScale(0.55f);
             addChild(hint);
 
-            // Use a font label instead of an atlas frame that may not be loaded.
-            CCNode* cubeSprite = CCLabelBMFont::create("CUBE", "bigFont.fnt");
+            // Render the currently selected cube with the player colors.
+            auto gm = GameManager::sharedState();
+            auto playerIcon = SimplePlayer::create(gm->m_playerFrame);
+            playerIcon->setColor(gm->colorForIdx(gm->m_playerColor));
+            playerIcon->setSecondColor(gm->colorForIdx(gm->m_playerColor2));
+            CCNode* cubeSprite = playerIcon;
             cubeSprite->setScale(2.0f);
             auto cubeButton = CCMenuItemSpriteExtra::create(
                 cubeSprite, this, menu_selector(CubeClickerLayer::onClick)
