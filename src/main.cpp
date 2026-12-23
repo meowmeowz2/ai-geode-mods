@@ -61,10 +61,8 @@ namespace {
             hint->setScale(0.55f);
             addChild(hint);
 
-            CCNode* cubeSprite = CCSprite::createWithSpriteFrameName("player_001.png");
-            if (!cubeSprite) {
-                cubeSprite = CCLabelBMFont::create("CUBE", "bigFont.fnt");
-            }
+            // Use a font label instead of an atlas frame that may not be loaded.
+            CCNode* cubeSprite = CCLabelBMFont::create("CUBE", "bigFont.fnt");
             cubeSprite->setScale(2.0f);
             auto cubeButton = CCMenuItemSpriteExtra::create(
                 cubeSprite, this, menu_selector(CubeClickerLayer::onClick)
